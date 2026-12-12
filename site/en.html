@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Riccy · your recipes on your phone</title>
+  <meta name="description" content="Riccy is a free Android app for your recipes: import them from a link, build your shopping list, share them on WhatsApp. No account and no ads." />
+  <meta name="theme-color" content="#006262" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="alternate" hreflang="it" href="index.html" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="lang.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenuto">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#" aria-label="Riccy, top of page">
+        <img src="icon.png" alt="" width="40" height="40" />
+        <span>Riccy</span>
+      </a>
+      <nav aria-label="Page sections">
+        <ul>
+          <li><a href="#funzioni">Features</a></li>
+          <li><a href="#condividere">Sharing</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li class="lang"><a href="index.html" hreflang="it" lang="it" aria-label="Versione italiana">IT</a></li>
+          <li><a href="#scarica" class="nav-cta">Download</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenuto">
+    <!-- Apertura: cosa è, in una frase, e come averla. -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1>Your recipes,<br />on your phone.</h1>
+          <p class="lead">Import them from a link, write your own, shop with the right ingredients and send them to anyone on WhatsApp.</p>
+          <div class="actions" id="scarica">
+            <a class="btn primary" href="https://github.com/Divergers/riccy/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14" /></svg>
+              Download for Android
+            </a>
+            <span class="btn ghost soon" aria-disabled="true">F-Droid · coming soon</span>
+          </div>
+          <p class="small">Free, no ads, no account. Android 7 or newer.</p>
+        </div>
+        <div class="phone hero-shot"><img src="shots/en-elenco.webp" width="600" height="1334" alt="A phone with Riccy open on the recipe list." /></div>
+      </div>
+    </section>
+
+    <!-- Schermate dell'app, scattate con scripts/site-shots.mjs su ricette di esempio (tema Ottanio). -->
+    <section class="shots" aria-labelledby="titolo-schermate">
+      <div class="wrap">
+        <h2 id="titolo-schermate" class="visually-hidden">What it looks like</h2>
+        <ul class="phones">
+          <li>
+            <div class="phone"><img src="shots/en-elenco.webp" width="600" height="1334" loading="lazy" alt="The recipe list: seven recipes with category and time, three marked as favourites." /></div>
+            <p>All your recipes, with photos or titles only.</p>
+          </li>
+          <li>
+            <div class="phone"><img src="shots/en-ricetta.webp" width="600" height="1334" loading="lazy" alt="The pumpkin risotto open: servings, times, description and ingredient list." /></div>
+            <p>Ingredients and steps, large and readable.</p>
+          </li>
+          <li>
+            <div class="phone"><img src="shots/en-spesa.webp" width="600" height="1334" loading="lazy" alt="The shopping list grouped by recipe, with some items ticked off." /></div>
+            <p>Shopping grouped by recipe, ready to tick off.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="funzioni" class="band">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <ul class="features">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+            <h3>Import from a link</h3>
+            <p>Paste the link of a recipe website and Riccy reads the title, ingredients, steps and photo. You check everything before saving.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
+            <h3>Shopping from recipes</h3>
+            <p>Pick a recipe, tap “Add to shopping list”: the ingredients go to your list, grouped by recipe.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z M9 13h6 M12 10v6" /></svg>
+            <h3>Your backup</h3>
+            <p>Recipes and photos in a single file, to export and import on another phone. If you choose a folder, Riccy also saves a copy there after your changes.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M8.6 13.5l6.8 4 M15.4 6.5l-6.8 4" /></svg>
+            <h3>Share on WhatsApp</h3>
+            <p>Send a recipe as a web page: people without Riccy read it in the browser, people with Riccy save it with one tap.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4 M6 20 11 4h2l5 16 M16 20h4 M8 14h8" /></svg>
+            <h3>Easy to read for everyone</h3>
+            <p>Five text sizes, a font designed for low-vision readers, light, dark and high contrast themes.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7 M3 4v5h5 M12 7v5l3 2" /></svg>
+            <h3>Nothing gets lost</h3>
+            <p>Trash, previous versions of every recipe and a reminder when it is time to back up.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="condividere">
+      <div class="wrap">
+        <h2>How sharing works</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-no" aria-hidden="true">1</span>
+            <h3>Tap “Share”</h3>
+            <p>Riccy builds a page with the recipe and its photo, and opens WhatsApp or any app you like.</p>
+          </li>
+          <li>
+            <span class="step-no" aria-hidden="true">2</span>
+            <h3>They open it</h3>
+            <p>It reads in any browser, iPhone and computers included. Nothing to install.</p>
+          </li>
+          <li>
+            <span class="step-no" aria-hidden="true">3</span>
+            <h3>“Open in Riccy”</h3>
+            <p>With Riccy, they tap the button, read the recipe and decide whether to keep it. Without it, they find the download link.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="privacy" class="band">
+      <div class="wrap narrow">
+        <h2>Privacy</h2>
+        <ul class="checks">
+          <li><strong>No account and no server.</strong> Your recipes stay on your phone.</li>
+          <li><strong>Backups go where you decide:</strong> the file you export and, if you want, a folder you choose.</li>
+          <li><strong>No analytics, no ads, no tracking.</strong></li>
+          <li><strong>Internet only when you ask:</strong> to import a recipe, Riccy opens the page you pasted.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="prossimamente">
+      <div class="wrap">
+        <h2>Coming soon</h2>
+        <p class="soon-note">Planned for after the first version, with no promised dates.</p>
+        <ul class="features">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14a6.5 6.5 0 0 1 3.500 6" /></svg>
+            <h3>Servings for your table</h3>
+            <p>Choose how many you are cooking for and the quantities adjust, in the shopping list too.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6Z M15 3v4h4 M9 12h7 M9 16h7" /></svg>
+            <h3>Your recipe book as a PDF</h3>
+            <p>All your recipes, one category or your favourites, to print or share.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sostieni">
+      <div class="wrap narrow center">
+        <h2>Support Riccy</h2>
+        <p>Riccy is free and will stay free. If you find it useful, you can buy its maker a coffee.</p>
+        <div class="actions center">
+          <a class="btn brand-liberapay" href="https://liberapay.com/Mk07/donate"><svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.32 0A2.321 2.321 0 0 0 0 2.32v19.36A2.321 2.321 0 0 0 2.32 24h19.36A2.32 2.32 0 0 0 24 21.68V2.32A2.32 2.32 0 0 0 21.68 0zm9.208 3.98l-2.27 9.405a2.953 2.953 0 0 0-.073.539.853.853 0 0 0 .09.432.7.7 0 0 0 .334.302c.157.077.378.126.661.147l-.49 2.008c-.772 0-1.38-.1-1.82-.3-.441-.203-.757-.477-.947-.826a2.391 2.391 0 0 1-.278-1.2c.005-.452.068-.933.188-1.445l2.074-8.67zm3.9 3.888c.61 0 1.135.092 1.576.277.44.185.802.438 1.085.76.283.32.493.696.629 1.126.136.43.204.89.204 1.379v.001c0 .794-.13 1.52-.392 2.179a5.16 5.16 0 0 1-1.086 1.706 4.84 4.84 0 0 1-1.665 1.118c-.648.267-1.353.4-2.114.4-.37 0-.74-.033-1.11-.098l-.735 2.956H9.403l2.71-11.298c.435-.13.934-.248 1.494-.351a10.045 10.045 0 0 1 1.821-.155zm-.31 2.041a4.67 4.67 0 0 0-.98.098l-1.143 4.752c.185.044.413.065.685.065.425 0 .812-.079 1.16-.237a2.556 2.556 0 0 0 .89-.661c.244-.283.435-.623.571-1.02a4.03 4.03 0 0 0 .204-1.315c0-.468-.104-.865-.31-1.192-.207-.326-.566-.49-1.077-.49z" /></svg>Donate with Liberapay</a>
+          <a class="btn brand-github" href="https://github.com/sponsors/Mirko007-80"><svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>Sponsor on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>Riccy · made by Divergers · free software, GPL-3.0 licence</p>
+      <p><a href="https://github.com/Divergers/riccy">Source code on GitHub</a> · <a href="https://github.com/Divergers/riccy/issues">Report a problem</a></p>
+      <p class="foot-ai">Built with the help of AI.</p>
+    </div>
+  </footer>
+</body>
+</html>

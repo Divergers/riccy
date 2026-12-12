@@ -1,0 +1,20 @@
+Riccy è il ricettario personale sul telefono: semplice, leggibile, senza account e senza pubblicità.
+
+<b>Cosa fa</b>
+<ul>
+<li><b>Importa da un link</b>: incolli l'indirizzo di un sito di ricette e Riccy legge titolo, ingredienti, passaggi e foto. Prima di salvare controlli tu.</li>
+<li><b>Scrivi le tue ricette</b> con foto, categorie colorate, tempi e porzioni; segna le preferite con un cuore.</li>
+<li><b>Lista della spesa</b>: con un tocco gli ingredienti di una ricetta finiscono nella spesa, divisi per ricetta, da spuntare.</li>
+<li><b>Mentre cucini</b>: tocchi un ingrediente o un passaggio per spuntarlo, e lo schermo può restare acceso.</li>
+<li><b>Il tuo backup</b>: ricette e foto in un solo file zip, da esportare e importare su un altro telefono. Se scegli una cartella, Riccy ci salva anche una copia.</li>
+<li><b>Condividi su WhatsApp</b>: la ricetta parte come pagina web. Chi non ha Riccy la legge nel browser, chi ce l'ha la salva con un tocco.</li>
+<li><b>Niente va perso</b>: cestino, versioni precedenti di ogni ricetta e un promemoria quando è ora di fare il backup.</li>
+</ul>
+
+<b>Leggibile per tutti</b>
+Cinque grandezze del testo, il carattere Atkinson Hyperlegible pensato per chi legge con fatica, temi Chiaro, Scuro, Ottanio, Ottanio scuro e Alto contrasto. In italiano e in inglese.
+
+<b>Privacy</b>
+Nessun account e nessun server: le ricette stanno sul telefono. I backup vanno solo dove li salvi tu, e non sono cifrati. Nessuna statistica, nessun tracciamento. Riccy usa internet solo quando importi una ricetta da un link.
+
+Riccy è software libero (GPL-3.0-or-later). Il nome e il logo di Riccy non sono coperti dalla licenza.

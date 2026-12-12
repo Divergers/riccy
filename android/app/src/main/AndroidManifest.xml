@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        allowBackup="false": il backup automatico di Android copierebbe l'id di questo dispositivo
+        su un telefono nuovo, che poi scriverebbe nello stesso file della cartella. Le copie si fanno
+        con la cartella condivisa e con «Esporta una copia».
+    -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+                File .ricetta toccato in WhatsApp o in un file manager. WhatsApp lo passa come octet-stream.
+                Solo indirizzi content:// (quelli che Android dà oggi): i vecchi file:// permetterebbero a
+                un'altra app di farci aprire un file qualsiasi del telefono, anche i nostri privati.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-riccy-recipe" />
+            </intent-filter>
+
+            <!-- File manager che non sanno il tipo: si riconosce dall'estensione. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.ricetta" />
+                <data android:pathPattern=".*\\..*\\.ricetta" />
+                <data android:pathPattern=".*\\..*\\..*\\.ricetta" />
+            </intent-filter>
+
+            <!--
+                «Condividi» verso Riccy di un file ricetta: la pagina .html mandata da Riccy (o una pagina
+                di ricetta salvata) e i vecchi .ricetta. Solo nel foglio «Condividi»: Riccy non si propone
+                per aprire le pagine web.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-riccy-recipe" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
+
+            <!--
+                Il bottone «Salva in Riccy» delle ricette mandate come pagina web: riccy://import?d=…
+                (la ricetta è dentro il link). Solo questo indirizzo: Riccy non si propone per altri link.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="riccy" android:host="import" />
+            </intent-filter>
+
+            <!-- «Condividi» di una pagina dal browser: arriva il link come testo, Riccy importa la ricetta. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

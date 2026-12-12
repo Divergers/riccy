@@ -1,0 +1,1 @@
+Prima versione pubblica: ricette con foto e categorie, import da un link, lista della spesa, backup in un file zip e in una cartella scelta da te, condivisione su WhatsApp, cinque grandezze del testo e cinque temi, cestino e versioni precedenti.

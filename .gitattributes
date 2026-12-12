@@ -1,0 +1,9 @@
+# Fine riga Unix nel repository: F-Droid compila su Linux (gradlew deve avere LF) e la build resta uguale ovunque.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jar binary
+*.webp binary
+*.woff binary
+*.woff2 binary

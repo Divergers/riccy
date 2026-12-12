@@ -1,0 +1,20 @@
+Riccy is your personal recipe book on your phone: simple, easy to read, no account and no ads.
+
+<b>What it does</b>
+<ul>
+<li><b>Import from a link</b>: paste the address of a recipe website and Riccy reads the title, ingredients, steps and photo. You check everything before saving.</li>
+<li><b>Write your own recipes</b> with photos, coloured categories, times and servings; mark your favourites with a heart.</li>
+<li><b>Shopping list</b>: with one tap a recipe's ingredients go to the shopping list, grouped by recipe, ready to tick off.</li>
+<li><b>While you cook</b>: tap an ingredient or a step to tick it off, and keep the screen on.</li>
+<li><b>Your backup</b>: export recipes and photos to a single zip file and import it on another phone. If you choose a folder, Riccy also saves a copy there.</li>
+<li><b>Share on WhatsApp</b>: the recipe goes out as a web page. People without Riccy read it in the browser, people with Riccy save it with one tap.</li>
+<li><b>Nothing gets lost</b>: trash, previous versions of every recipe and a reminder when it is time to back up.</li>
+</ul>
+
+<b>Easy to read for everyone</b>
+Five text sizes, the Atkinson Hyperlegible font designed for low-vision readers, and Light, Dark, Teal, Dark teal and High contrast themes. In Italian and English.
+
+<b>Privacy</b>
+No account and no server: your recipes stay on your phone. Backups go only where you save them, and are not encrypted. No analytics, no tracking. Riccy uses the internet only when you import a recipe from a link.
+
+Riccy is free software (GPL-3.0-or-later). The Riccy name and logo are not covered by the licence.

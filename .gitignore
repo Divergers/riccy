@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+
+# Mai nel repository: chiavi di firma, impostazioni locali di Claude, il documento di partenza.
+*.jks
+*.keystore
+keystore.properties
+.claude/settings.local.json
+RecipeBox_PRD_v1.0.md

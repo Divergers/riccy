@@ -1,0 +1,1 @@
+First public release: recipes with photos and categories, import from a link, shopping list, backup to a zip file and to a folder you choose, sharing on WhatsApp, five text sizes and five themes, trash and previous versions.

@@ -1,0 +1,3154 @@
+/* Riccy — colori caldi da cucina: crema, terracotta, zafferano per agire. */
+
+:root {
+  /* Niente bianco pieno: crema smorzata. Le card restano più chiare dello sfondo, i campi più scuri. */
+  --bg: #f1ebe2;
+  --surface: #f8f4ee;
+  --surface-2: #e9e1d5;
+  --text: #2b211c;
+  --muted: #6b5d53;
+  --line: #ddd2c3;
+  --brand: #a5432a;
+  --brand-strong: #7a2e1d;
+  --brand-soft: rgba(165, 67, 42, 0.12);
+  --action: #f2b632;
+  --action-text: #1f1710;
+  --heart: #c8412f;
+  --danger: #b3261e;
+  /* Voci spuntate: il grigio delle scritte secondarie, che si legge (la riga sopra dice «fatto»). */
+  --done: var(--muted);
+  /* Il bordo delle caselle da riempire: almeno 3:1 con ciò che sta intorno. --line resta per schede e divisori. */
+  --field-line: oklch(0.613 0.024 75.8);
+  /* Testo sopra --brand-strong (chip scelta, numeri dei passaggi). */
+  --on-brand: #ffffff;
+  /* Il cappello di Riccy senza sfondo: terracotta sul chiaro, giallo sui temi scuri. */
+  --hat: var(--brand);
+  --shadow: 0 1px 2px rgba(60, 35, 20, 0.08), 0 4px 14px rgba(60, 35, 20, 0.06);
+  /* Su Android Capacitor scrive --safe-area-inset-* (barra di stato e di navigazione). */
+  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --title-font: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --base: 16px;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #1b1512;
+  --surface: #261e1a;
+  --surface-2: #31271f;
+  --text: #f3ebe3;
+  --muted: #b3a397;
+  --line: #3d322b;
+  --brand: #e48b6c;
+  --brand-strong: #f0a487;
+  --brand-soft: rgba(228, 139, 108, 0.16);
+  --action: #f2b632;
+  --action-text: #1f1710;
+  --heart: #ef7a66;
+  --danger: #f08a80;
+  --field-line: oklch(0.536 0.02 54.3);
+  --on-brand: #1b1512;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
+
+:root[data-text='xsmall'] {
+  --base: 13.5px;
+}
+:root[data-text='small'] {
+  --base: 14.75px;
+}
+:root[data-text='large'] {
+  --base: 18px;
+}
+:root[data-text='xlarge'] {
+  --base: 20.5px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: var(--base);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.loading {
+  min-height: 100vh;
+}
+
+/* ---- Struttura ---- */
+
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+.app.with-bar main {
+  padding-bottom: calc(84px + var(--inset-bottom));
+}
+
+.screen {
+  padding: calc(8px + var(--inset-top)) 16px 32px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin-bottom: 4px;
+}
+
+.top .spacer {
+  flex: 1;
+}
+
+.brand {
+  flex: 1;
+  margin: 6px 0;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.75rem;
+  color: var(--brand-strong);
+  letter-spacing: -0.01em;
+}
+
+.top-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+
+.icon-btn:active {
+  background: var(--surface-2);
+}
+
+.icon-btn.small {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+
+.icon-btn.heart-on {
+  color: var(--heart);
+}
+
+/* ---- Bottoni ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.btn.primary {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-text);
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.btn.ghost.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--line);
+}
+
+.btn.small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.btn.wide {
+  width: 100%;
+}
+
+.badge {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  line-height: 22px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+/* ---- Chip ---- */
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 12px;
+}
+
+.chips.scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 0 16px;
+}
+
+.chips.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.chip.on {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: var(--on-brand);
+}
+
+.chip.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* ---- Elenco ---- */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .cards:not(.compact) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  box-shadow: var(--shadow);
+}
+
+.card:active {
+  background: var(--surface-2);
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--brand);
+}
+
+.card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-title {
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card-meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.count {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 56px 24px;
+  color: var(--muted);
+}
+
+.empty .icon {
+  color: var(--brand);
+  opacity: 0.8;
+  margin-bottom: 8px;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 320px;
+}
+
+.empty-title {
+  color: var(--text);
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.empty.small {
+  padding: 32px 16px;
+}
+
+/* ---- Barra in basso ---- */
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px calc(6px + var(--inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.bar-btn {
+  flex: 1;
+  max-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.bar-btn.on {
+  color: var(--brand-strong);
+  font-weight: 700;
+}
+
+.bar-btn.add {
+  color: var(--text);
+}
+
+.bar-btn > .icon {
+  box-sizing: content-box;
+  padding: 3px 16px;
+  border-radius: 14px;
+  transition: background 0.15s;
+}
+
+.bar-btn.on > .icon {
+  background: var(--brand-soft);
+}
+
+/* Il + al centro: tondo, rialzato sulla barra. */
+.add-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -26px;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--action);
+  color: var(--action-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.bar-btn.add {
+  font-weight: 700;
+}
+
+/* ---- Scheda ricetta ---- */
+
+.recipe {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.recipe .top.floating {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: var(--inset-top) 8px 0;
+  margin: calc(-8px - var(--inset-top)) 0 0;
+  background: var(--bg);
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 52vh;
+  object-fit: cover;
+}
+
+.recipe.has-cover .top.floating {
+  margin-bottom: calc(-52px - var(--inset-top));
+  background: transparent;
+  pointer-events: none;
+}
+
+.recipe.has-cover .top.floating .icon-btn {
+  pointer-events: auto;
+  background: rgba(255, 250, 244, 0.9);
+  color: #2b211c;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  margin: 4px 2px;
+}
+
+.recipe.has-cover .top.floating .icon-btn.heart-on {
+  color: #c8412f;
+}
+
+.recipe.has-cover .recipe-body {
+  position: relative;
+  margin-top: -22px;
+  border-radius: 22px 22px 0 0;
+  background: var(--bg);
+  padding-top: 22px;
+}
+
+.cover.small {
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  max-height: 220px;
+}
+
+.recipe-body {
+  padding: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recipe-title {
+  margin: 0 0 12px;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.9rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.recipe-title.small {
+  font-size: 1.35rem;
+  margin: 12px 0 4px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 4px 0 16px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  text-align: center;
+}
+
+.fact .icon {
+  color: var(--brand);
+}
+
+.fact-value {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.fact-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: -4px 0 16px;
+}
+
+.tag {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.description {
+  margin: 0 0 16px;
+  font-size: 1.02rem;
+  white-space: pre-wrap;
+}
+
+.cooking-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  margin: 4px 0 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.hint {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 24px 0 8px;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.3rem;
+  color: var(--brand-strong);
+}
+
+.ingredients,
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ingredients .group {
+  margin: 14px 0 4px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  font-size: 1.02rem;
+}
+
+.line .dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  border: 2px solid var(--brand);
+}
+
+.line.done {
+  color: var(--done);
+  text-decoration: line-through;
+}
+
+.line.done .dot {
+  background: var(--brand);
+}
+
+.line.step {
+  padding: 12px 4px;
+}
+
+.step-no {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-strong);
+  color: var(--on-brand);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.line.step.done .step-no {
+  background: var(--done);
+}
+
+.step-text {
+  white-space: pre-wrap;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 0;
+  color: var(--muted);
+}
+
+.source a {
+  color: var(--brand);
+  word-break: break-all;
+}
+
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.notice-text {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.92rem;
+}
+
+/* ---- Editor ---- */
+
+.editor .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  padding-top: var(--inset-top);
+  margin-top: calc(-8px - var(--inset-top));
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .field-row .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.help {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+input,
+textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  caret-color: var(--brand);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* Chiaro e Scuro: a 0.7 scendevano sotto 4,5:1. Sugli ottanio resta 0.7, o sembrano caselle già piene. */
+:root:not([data-theme]) input::placeholder,
+:root:not([data-theme]) textarea::placeholder,
+:root[data-theme='light'] input::placeholder,
+:root[data-theme='light'] textarea::placeholder,
+:root[data-theme='dark'] input::placeholder,
+:root[data-theme='dark'] textarea::placeholder {
+  opacity: 1;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+input.big {
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.error {
+  margin: -8px 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.photo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-edit {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-edit li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.step-edit .step-no {
+  margin-top: 9px;
+}
+
+.step-tools {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Impostazioni ---- */
+
+.panel {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+.panel-title .icon {
+  color: var(--brand);
+}
+
+.panel-text {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.panel .chips {
+  margin: 0 0 4px;
+}
+
+.folder-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.status {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.92rem;
+}
+
+.status.warn {
+  color: var(--danger);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.manage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.manage li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.manage-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.trash-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trash-row .card {
+  box-shadow: none;
+}
+
+/* ---- Pannello dal basso ---- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 12, 8, 0.45);
+  animation: fade 0.15s ease-out;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 8px 18px calc(18px + var(--inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  animation: rise 0.2s ease-out;
+}
+
+.sheet-grip {
+  width: 40px;
+  height: 4px;
+  margin: 2px auto 10px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.sheet-title {
+  margin: 0 0 10px;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.3rem;
+}
+
+.sheet-text {
+  margin: 0 0 12px;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sheet-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.version {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.version > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.incoming-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+}
+
+.incoming .muted {
+  margin: 0 0 4px;
+}
+
+.preview {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Avviso in basso ---- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + var(--inset-bottom));
+  z-index: 40;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #2b211c;
+  color: #faf5ee;
+  box-shadow: var(--shadow);
+  animation: rise 0.2s ease-out;
+}
+
+:root[data-theme='dark'] .toast {
+  background: #f3ebe3;
+  color: #1b1512;
+}
+
+/* Negli avvisi il fondo è rovesciato: l'anello del focus prende il colore della scritta, non --brand. */
+.toast :focus-visible {
+  outline-color: currentColor;
+}
+
+.toast-undo {
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  font-weight: 700;
+}
+
+:root[data-theme='dark'] .toast-undo {
+  color: #a5432a;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+.toast {
+  animation-name: toast-rise;
+}
+
+@keyframes toast-rise {
+  from {
+    transform: translate(-50%, 16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+/* ---- Nuova ricetta ---- */
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.choice.card-like {
+  flex-direction: column;
+}
+
+.choice-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--brand);
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.95rem;
+}
+
+.choice-text strong {
+  font-size: 1.05rem;
+}
+
+.sheet .status,
+.sheet .error,
+.sheet .help {
+  margin: 8px 0 0;
+  display: block;
+}
+
+.top-notice {
+  margin: 0;
+}
+
+/* ---- Ritocchi ---- */
+
+.section-count {
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.chip.small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+/* Tessera con l'iniziale, per le ricette senza foto. */
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.7rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.choice-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.choice.card-like .sheet-form {
+  margin: 12px 0 0;
+}
+
+.choice.card-like .sheet-form input {
+  min-width: 0;
+}
+
+.sheet > .help {
+  margin-top: 4px;
+}
+
+/* Selettore a segmenti (impostazioni). */
+.segmented {
+  display: flex;
+  padding: 3px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.segment {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.segment.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(60, 35, 20, 0.15);
+}
+
+:root[data-theme='dark'] .segment.on {
+  background: #4a3c32;
+  box-shadow: none;
+}
+
+/* I bottoni nelle card delle impostazioni hanno la larghezza del loro testo, come quelli in riga. */
+.panel > .btn {
+  align-self: flex-start;
+}
+
+/* ---- Temi Ottanio, Ottanio scuro e Alto contrasto ---- */
+
+:root[data-theme='teal'],
+:root[data-theme='tealDark'],
+:root[data-theme='highContrast'] {
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.9);
+  --line: rgba(255, 255, 255, 0.3);
+  --brand: #ffffff;
+  --brand-strong: #ffffff;
+  --brand-soft: rgba(0, 0, 0, 0.18);
+  --action: #f5f000;
+  --action-text: #141414;
+  --heart: #ffb4a8;
+  --danger: #ffd2d2;
+  --done: var(--muted);
+  --on-brand: #003c3c;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
+}
+
+:root[data-theme='teal'] {
+  /*
+   * Card più chiare dello sfondo, caselle più scure. Le card sono un ottanio appena più scuro di #008080:
+   * su #008080 il grigio chiaro e il giallo della barra scendevano sotto 4,5:1, qui stanno tutti sopra.
+   */
+  --bg: #006262;
+  --surface: #007676;
+  --surface-2: #005454;
+  --field-line: oklch(0.82 0.03 194.8);
+}
+
+:root[data-theme='tealDark'] {
+  --bg: #014848;
+  --surface: #0b5858;
+  --surface-2: #013636;
+  --field-line: oklch(0.703 0.03 194.9);
+  --muted: rgba(255, 255, 255, 0.84);
+}
+
+:root[data-theme='highContrast'] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #1a1a1a;
+  --muted: #ffffff;
+  --line: #ffffff;
+  --field-line: #ffffff;
+  /* Qui --muted è bianco pieno: le voci spuntate restano più smorzate. */
+  --done: rgba(255, 255, 255, 0.55);
+  --brand-strong: #f5f000;
+  --brand-soft: #1a1a1a;
+  --heart: #ff9c8c;
+  --on-brand: #000000;
+}
+
+:root[data-theme='highContrast'] .toast {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000;
+}
+
+:root[data-theme='highContrast'] .toast-undo {
+  color: #000000;
+  text-decoration: underline;
+}
+
+:root[data-theme='highContrast'] .card,
+:root[data-theme='highContrast'] .panel,
+:root[data-theme='highContrast'] .fact,
+:root[data-theme='highContrast'] .sheet {
+  border: 2px solid #ffffff;
+}
+
+/* ---- Scelta del tema: campioni con l'anteprima ---- */
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.theme-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.theme-swatch.on {
+  border-color: var(--brand-strong);
+}
+
+.swatch-box {
+  position: relative;
+  width: 100%;
+  max-width: 76px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.swatch-card {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 14px;
+  border-radius: 5px;
+}
+
+.swatch-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.swatch-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.swatch-auto { background: linear-gradient(135deg, #f1ebe2 50%, #1b1512 50%); }
+.swatch-auto .swatch-card { background: #a5432a; }
+.swatch-auto .swatch-dot { background: #f2b632; }
+.swatch-light { background: #f1ebe2; }
+.swatch-light .swatch-card { background: #f8f4ee; border: 1px solid #ddd2c3; }
+.swatch-light .swatch-dot { background: #f2b632; }
+.swatch-dark { background: #1b1512; }
+.swatch-dark .swatch-card { background: #31271f; }
+.swatch-dark .swatch-dot { background: #f2b632; }
+.swatch-teal { background: #006262; }
+.swatch-teal .swatch-card { background: #007676; }
+.swatch-teal .swatch-dot { background: #f5f000; }
+.swatch-tealDark { background: #014848; }
+.swatch-tealDark .swatch-card { background: #0b5858; }
+.swatch-tealDark .swatch-dot { background: #f5f000; }
+.swatch-highContrast { background: #000000; }
+.swatch-highContrast .swatch-card { background: #000000; border: 2px solid #ffffff; }
+.swatch-highContrast .swatch-dot { background: #f5f000; }
+
+/* ---- Barra: badge della spesa ---- */
+
+.bar-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.bar-icon > .icon {
+  box-sizing: content-box;
+  padding: 3px 16px;
+  border-radius: 14px;
+}
+
+.bar-btn.on .bar-icon > .icon {
+  background: var(--brand-soft);
+}
+
+.bar-badge {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--action);
+  color: var(--action-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ---- Link nella casella di ricerca ---- */
+
+.link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 2px solid var(--action);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.link-host {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Spesa ---- */
+
+.top-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.quick-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.quick-add .add-btn {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 16px;
+}
+
+.quick-add .add-btn.ghost {
+  color: var(--muted);
+  cursor: default;
+}
+
+.shop-group {
+  margin-bottom: 18px;
+}
+
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.shop-title {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-strong);
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.15rem;
+  text-align: left;
+}
+
+.shop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.shop-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 1.02rem;
+}
+
+.shop-item .box {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--brand);
+  border-radius: 6px;
+  color: var(--on-brand);
+}
+
+.shop-item[aria-checked='true'] .box {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+}
+
+.shop-item.done .shop-text {
+  color: var(--done);
+  text-decoration: line-through;
+}
+
+.shop-item.off .shop-text {
+  color: var(--muted);
+}
+
+.shop-list.in-sheet {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.shop-add {
+  margin-top: 12px;
+}
+
+.done-btn {
+  margin-top: 4px;
+}
+
+/* ---- Carattere e animazioni scelti nelle impostazioni ---- */
+
+:root[data-font='atkinson'] {
+  --font: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+:root[data-font='literata'] {
+  --font: 'Literata', Georgia, serif;
+}
+
+.segment.font-atkinson {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+}
+
+.segment.font-literata {
+  font-family: 'Literata', serif;
+}
+
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- Impostazioni a righe chiuse ---- */
+
+.settings .fold {
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.settings .fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.settings .fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold-icon {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--brand);
+}
+
+.fold-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.fold-value {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.fold-value.warn {
+  color: var(--danger);
+}
+
+.settings .fold[open] .fold-value {
+  visibility: hidden;
+}
+
+/* Il «+» giallo e tondo che diventa «–». */
+.fold-toggle {
+  flex: 0 0 auto;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--action);
+}
+
+.fold-toggle::before,
+.fold-toggle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--action-text);
+  transform: translate(-50%, -50%);
+}
+
+.fold-toggle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.settings .fold[open] .fold-toggle::after {
+  display: none;
+}
+
+.settings .fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 16px 46px;
+}
+
+.settings .fold-body > .btn {
+  align-self: flex-start;
+}
+
+.settings .fold-body .label {
+  margin-top: 4px;
+}
+
+/* ---- Interruttore ---- */
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.toggle-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-label {
+  font-weight: 600;
+}
+
+.switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: background 0.15s;
+}
+
+.switch .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s;
+}
+
+.switch.on {
+  background: var(--action);
+  border-color: var(--action);
+}
+
+.switch.on .knob {
+  transform: translateX(20px);
+  background: var(--action-text);
+}
+
+/* ---- Intestazione dell'elenco: titolo, cappello, ricerca, riga categoria e ordine ---- */
+
+.list-top {
+  margin-bottom: 18px;
+  padding-top: 6px;
+}
+
+.list-top .brand {
+  line-height: 1.15;
+}
+
+.list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 12px;
+  min-height: 36px;
+}
+
+.category-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.category-toggle .icon {
+  color: var(--brand);
+}
+
+.category-toggle.static {
+  cursor: default;
+}
+
+.sort-text {
+  color: var(--muted);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.sort-link {
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.sort-link.on {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Il menu si apre sul posto, sotto la riga, e spinge giù l'elenco. */
+.category-menu {
+  display: flex;
+  flex-direction: column;
+  margin: -4px 0 14px;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 1rem;
+}
+
+.category-item + .category-item {
+  border-top: 1px solid var(--line);
+}
+
+.category-item.on {
+  color: var(--brand-strong);
+  font-weight: 700;
+}
+
+.category-count {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+/*
+ * Allineamento a occhio: «A-Z» finisce con la Z, che tocca il bordo; rientra di poco, così fa da
+ * specchio al nome della categoria a sinistra.
+ */
+.sort-text {
+  padding-right: 4px;
+}
+
+/* Barra in basso: cinque colonne uguali, le etichette lunghe vanno a capo invece di uscire. */
+.bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.bar-btn {
+  min-width: 0;
+  max-width: none;
+  padding: 4px 0;
+}
+
+.bar-btn > span:last-child {
+  max-width: 100%;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .bar-btn > .icon,
+  .bar-icon > .icon {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .add-circle {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Telefoni molto stretti (320 px): l'etichetta più lunga, «Impostazioni», resta intera. */
+@media (max-width: 345px) {
+  .bar-btn > span:last-child {
+    font-size: 0.64rem;
+    overflow-wrap: normal;
+  }
+}
+
+/* ---- Ricetta ricevuta: si legge intera, la fascia in cima dice che non è ancora tua ---- */
+
+.received-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(10px + var(--inset-top)) 16px 12px;
+  margin-top: calc(-8px - var(--inset-top));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.received-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.received-text .icon {
+  color: var(--brand);
+}
+
+.received-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.received-actions .btn.primary {
+  flex: 1;
+}
+
+.recipe.received.has-cover .recipe-body {
+  margin-top: -22px;
+}
+
+.line.static {
+  cursor: default;
+}
+
+.file-link {
+  margin-top: 10px;
+  align-self: flex-start;
+}
+
+/* ---- Grandezza del testo: cinque «A» da toccare, il nome sotto e una riga di anteprima ---- */
+
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  align-items: end;
+}
+
+.size-a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--title-font);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.size-a.on {
+  border: 2px solid var(--brand-strong);
+  background: var(--brand-soft);
+}
+
+.size-name {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.size-preview {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+/* ---- Lingue: una riga per lingua, scritta nella sua lingua, con la sigla ---- */
+
+.choice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.choice-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.choice-row[aria-checked='true'] {
+  background: var(--brand-soft);
+  font-weight: 700;
+}
+
+.choice-row > .icon {
+  color: var(--brand-strong);
+}
+
+.choice-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.lang-code {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--brand-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ---- Backup e privacy ---- */
+
+.restore-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.restore-choice .help {
+  margin: 0 0 4px;
+}
+
+.privacy {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.manage-name .help {
+  font-size: 0.8rem;
+}
+
+/* ---- Il cappello di Riccy nell'intestazione ---- */
+
+:root[data-theme='dark'],
+:root[data-theme='teal'],
+:root[data-theme='tealDark'],
+:root[data-theme='highContrast'] {
+  --hat: var(--action);
+}
+
+.hat-mark {
+  display: block;
+  color: var(--hat);
+}
+
+/* ---- Elenco: tre modi di vederlo ---- */
+
+.list-bar .view-btn {
+  margin-right: -6px;
+  color: var(--text);
+}
+
+.sort-text {
+  margin-left: auto;
+}
+
+/* Con foto: tutte le card alte uguali (titolo al massimo su due righe + una riga di informazioni). */
+.cards.view-photos .card {
+  height: calc(max(64px, 4.15rem) + 22px);
+}
+
+.cards.view-photos .card-meta,
+.cards.view-big .card-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Righe: solo testo, una riga ciascuna. */
+.cards.view-rows {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.cards.view-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+/* Tutte alte uguali, anche una ricetta senza categoria. */
+.cards.view-rows {
+  grid-auto-rows: 1fr;
+}
+
+.cards.view-rows .row-item {
+  height: 100%;
+}
+
+.row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.row-category {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+
+.row-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grandi: la foto sopra, su due colonne quando lo schermo è largo. */
+.big-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.big-photo {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  font-size: 3rem;
+}
+
+.big-card .card-text {
+  padding: 10px 14px 14px;
+}
+
+/*
+ * Tutte alte come la più alta. Non si riserva un'altezza al titolo:
+ * su Android il testo può uscire più grande di quanto dicono le misure in em.
+ */
+.cards.view-big {
+  grid-auto-rows: 1fr;
+}
+
+.cards.view-big .big-card {
+  height: 100%;
+}
+
+
+@media (min-width: 600px) {
+  .cards.view-big {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cards.view-rows {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Il pannello per scegliere, con un disegnino per ogni modo. */
+.view-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.view-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.view-option.on {
+  border: 2px solid var(--brand-strong);
+  background: var(--brand-soft);
+}
+
+.view-option > .icon {
+  color: var(--brand-strong);
+}
+
+.view-option-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.view-preview {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 56px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.view-preview > span {
+  display: block;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.view-preview-photos > span {
+  height: 12px;
+  background: linear-gradient(90deg, var(--brand) 0 12px, transparent 12px 16px, var(--muted) 16px);
+}
+
+.view-preview-big > span:first-child {
+  height: 24px;
+  background: var(--brand);
+  opacity: 0.8;
+}
+
+.view-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.view-pick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.view-pick-item.on {
+  border-color: var(--brand-strong);
+}
+
+/* Nella griglia le righe non devono allargarsi quanto il titolo più lungo: così il «…» funziona. */
+.cards > li {
+  min-width: 0;
+}
+
+/*
+ * Proporzioni: nei gruppi di scelte le parti che cambiano (disegnini, caratteri diversi) hanno
+ * un'altezza fissa, così le scritte stanno tutte sulla stessa linea.
+ */
+.view-preview {
+  box-sizing: border-box;
+  height: 44px;
+  justify-content: center;
+}
+
+.view-preview > span {
+  height: 7px;
+}
+
+.view-preview-photos > span {
+  height: 8px;
+  background: linear-gradient(90deg, var(--brand) 0 10px, transparent 10px 14px, var(--muted) 14px);
+}
+
+.view-preview-big > span:first-child {
+  height: 20px;
+}
+
+.view-pick-item {
+  justify-content: flex-start;
+  line-height: 1.2;
+}
+
+.segmented.fonts .segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 4px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/*
+ * Dentro le sezioni delle impostazioni: stesso margine a sinistra e a destra (prima il contenuto
+ * rientrava sotto il nome e sembrava spostato). I bottoni stanno in una griglia:
+ * due affiancati della stessa larghezza, oppure uno solo a tutta larghezza.
+ */
+.settings .fold-body {
+  padding: 0 16px 16px;
+}
+
+.fold-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fold-actions.one {
+  grid-template-columns: 1fr;
+}
+
+.fold-actions > .btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.fold-actions > .span {
+  grid-column: 1 / -1;
+}
+
+/*
+ * Tasti quadrati per le scelte brevi (grandezza del testo, lingua): tutti della stessa misura,
+ * un quinto della larghezza. Se sono meno di cinque stanno al centro, così il gruppo resta simmetrico.
+ */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, calc((100% - 24px) / 5));
+  justify-content: center;
+  gap: 6px;
+}
+
+.tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 58px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.tile-btn.on {
+  border: 2px solid var(--brand-strong);
+  background: var(--brand-soft);
+}
+
+.tile-btn .icon {
+  color: var(--brand-strong);
+}
+
+.tile-small {
+  font-family: var(--font);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Titolo dell'elenco su due righe fisse: il titolo grande su una riga, sotto il conteggio in piccolo. */
+.list-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-title .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Nome lunghissimo: già al 70% e ancora non ci sta, allora va a capo invece di tagliarsi. */
+.list-title .brand.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.list-count {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Nei temi ottanio le caselle da riempire sono più scure delle card e dello sfondo: sembrano un incavo. */
+:root[data-theme='teal'] input,
+:root[data-theme='teal'] textarea,
+:root[data-theme='teal'] .search,
+:root[data-theme='tealDark'] input,
+:root[data-theme='tealDark'] textarea,
+:root[data-theme='tealDark'] .search {
+  background: var(--surface-2);
+}
+
+/*
+ * Barra in basso, voce attiva: niente pillola intorno all'icona. Icona e scritta diventano del giallo del +,
+ * e una linea dello stesso colore le sottolinea, appoggiata al fondo della voce.
+ * Nel tema chiaro lo zafferano sul bianco non si legge (1,8:1): lì si usa uno zafferano scuro (5,3:1).
+ */
+:root {
+  --bar-on: #8a5c00;
+}
+:root[data-theme='dark'],
+:root[data-theme='teal'],
+:root[data-theme='tealDark'],
+:root[data-theme='highContrast'] {
+  --bar-on: var(--action);
+}
+
+.bar-btn {
+  position: relative;
+}
+
+.bar-btn.on {
+  color: var(--bar-on);
+}
+
+.bar-btn.on > .icon,
+.bar-btn.on .bar-icon > .icon {
+  background: transparent;
+}
+
+.bar-btn.on::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  /* Scende nel margine sotto della barra (6px) e tocca il bordo, sopra la zona dei gesti di Android. */
+  bottom: -6px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--bar-on);
+}
+
+/*
+ * Barra in basso attaccata al fondo. Voce attiva: icona piena, scritta colorata (non in grassetto)
+ * e una linguetta che sale dal bordo di sotto della barra, sopra la zona dei gesti di Android.
+ */
+.bar {
+  padding-top: 8px;
+  padding-bottom: calc(10px + var(--inset-bottom));
+}
+
+.bar-btn {
+  gap: 4px;
+  font-weight: 400;
+}
+
+.bar-btn > span:last-child {
+  font-size: 0.78rem;
+}
+
+.bar-btn.on {
+  font-weight: 400;
+}
+
+.bar-btn.add {
+  font-weight: 400;
+}
+
+.bar-btn.on::after {
+  left: 24%;
+  right: 24%;
+  bottom: -10px;
+  height: 5px;
+  border-radius: 5px 5px 0 0;
+}
+
+
+/*
+ * Focus visibile (WCAG 2.4.7): chi usa una tastiera vede sempre dove si trova. Le caselle avevano
+ * solo il bordo sottile che cambia colore; la ricerca niente. Ora un anello di 2px del colore forte
+ * del tema, che sta sopra 3:1 su tutti gli sfondi.
+ */
+input:focus,
+textarea:focus {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 1px;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 1px;
+}
+
+.search input:focus {
+  outline: none;
+}
+
+/* Il pannello prende il focus solo per farlo entrare: niente anello intorno a tutto il pannello. */
+.sheet:focus {
+  outline: none;
+}
+
+/* Scritte della barra sempre su una riga, della grandezza scelta. Se non ci stanno, App.tsx mette .only-active. */
+.bar-btn > span.bar-label {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 0.78rem;
+}
+
+/* Il + senza scritta: sta al centro della barra, alla stessa altezza di icona + etichetta degli altri. */
+.bar-btn.add {
+  justify-content: center;
+}
+
+.bar-btn.add .add-circle {
+  width: 46px;
+  height: 46px;
+  margin-top: 0;
+  border: 0;
+}
+
+/* ==== Revisione grafica del 5 dicembre ==== */
+
+/* Impostazioni: la sezione si apre con una freccia grigia, non con un + giallo (il + crea una ricetta). */
+.fold-toggle {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  transition: transform 0.15s;
+}
+
+.fold-toggle::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  background: transparent;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: translate(-70%, -50%) rotate(-45deg);
+}
+
+.fold-toggle::after {
+  display: none;
+}
+
+.settings .fold[open] .fold-toggle {
+  transform: rotate(90deg);
+}
+
+/* Un bottone giallo che non si può ancora toccare è solo contorno: il giallo al 40% diventava fango. */
+.btn.primary:disabled {
+  opacity: 1;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* Il numerino della spesa sta sull'angolo della borsa, non sopra. */
+.bar-badge {
+  top: -7px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 0.66rem;
+  line-height: 16px;
+}
+
+/* Ricetta: scorrendo, la barra in alto prende una linea sotto e il testo sparisce dietro. */
+.recipe:not(.has-cover) .top.floating {
+  padding-bottom: 4px;
+}
+
+.recipe:not(.has-cover) .top.floating.scrolled {
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+/* In fondo alla ricetta: un bottone per riga, tutti larghi uguali; una sola linea sopra. */
+.recipe-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.recipe-actions > .btn {
+  width: 100%;
+}
+
+.steps > li:last-child > .line {
+  border-bottom: 0;
+}
+
+/* «Aggiungi alla spesa»: l'azione principale della ricetta, larga e gialla. */
+.shop-add {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/*
+ * Una sola maniera di dire «questo è scelto»: bordo di 2px del colore forte e fondo leggero.
+ * Vale per temi, grandezza, lingua, elenco, carattere, colori, ordine e categoria.
+ * Restano diversi di proposito l'interruttore (acceso/spento) e la barra in basso (dove sei).
+ */
+.theme-swatch.on,
+.view-pick-item.on,
+.tile-btn.on,
+.segment.on,
+.color-swatch.on,
+.chip.on,
+.sort-link.on,
+.category-item.on {
+  border: 2px solid var(--brand-strong);
+  background: var(--brand-soft);
+  color: var(--text);
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .segment.on {
+  background: var(--brand-soft);
+}
+
+.segment,
+.sort-link,
+.category-item {
+  border: 2px solid transparent;
+}
+
+.segmented {
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+}
+
+.segment {
+  background: var(--surface-2);
+  border-radius: 12px;
+  color: var(--text);
+}
+
+.sort-link {
+  padding: 0 8px;
+  border-radius: 10px;
+}
+
+.sort-link.on {
+  font-weight: 400;
+}
+
+.category-item.on {
+  font-weight: 400;
+  border-radius: 10px;
+}
+
+/* Le categorie: il pallino del colore apre la scelta. */
+.cat-color {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+}
+
+.color-pick {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.color-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.color-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+
+/* Temi Ottanio e Alto contrasto: niente rosa. Il cuore è giallo come la voce attiva, il cestino è bianco. */
+:root[data-theme='teal'],
+:root[data-theme='tealDark'],
+:root[data-theme='highContrast'] {
+  --heart: #f5f000;
+  --danger: #f5f000;
+}
+
+:root[data-theme='teal'] .btn.ghost.danger,
+:root[data-theme='tealDark'] .btn.ghost.danger,
+:root[data-theme='highContrast'] .btn.ghost.danger {
+  color: var(--text);
+}
+
+:root[data-theme='teal'] .btn.danger:not(.ghost),
+:root[data-theme='tealDark'] .btn.danger:not(.ghost),
+:root[data-theme='highContrast'] .btn.danger:not(.ghost) {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #141414;
+}
+
+/* Con il riquadro sulla voce scelta il puntino in mezzo non serve più. */
+.sort-sep {
+  display: none;
+}
+
+.sort-text {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Impostazioni in tre gruppi: un titoletto e un riquadro con le righe divise da una linea. */
+.fold-group {
+  margin-bottom: 18px;
+}
+
+.fold-group-title {
+  margin: 0 4px 8px;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.fold-box {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.fold-box > .settings-fold,
+.settings .fold-box > .fold {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings .fold-box > .fold + .fold {
+  border-top: 1px solid var(--line);
+}
+
+/* Barra con il testo grande: resta scritta solo la voce attiva, le altre tengono il nome per la lettura dello schermo. */
+.bar.only-active .bar-btn:not(.on) > span.bar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.bar.only-active .bar-btn.on > span.bar-label {
+  max-width: none;
+  overflow: visible;
+}
+
+/* Il foglio del +: anche la terza voce è una scheda, allineata a sinistra come le prime due. */
+.sheet .choice {
+  text-align: left;
+  color: var(--text);
+}
+
+/*
+ * Il cuore nelle ricette: un pulsante a sé in alto a destra del blocco (tocco di 40px),
+ * vuoto se la ricetta non è tra le preferite, pieno se lo è.
+ */
+.cards > li {
+  position: relative;
+}
+
+.card-heart {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.card-heart.on {
+  color: var(--heart);
+}
+
+.heart-dot {
+  display: flex;
+}
+
+/* Con foto: il titolo lascia lo spazio al cuore. */
+.card {
+  padding-right: 40px;
+}
+
+/* Righe: il cuore a destra, dopo il tempo, a metà altezza. */
+.row-item {
+  padding-right: 42px;
+}
+
+.cards.view-rows .card-heart {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Grandi: sulla foto, dentro un tondo del colore delle schede; il cuore prende i colori del tema. */
+.big-card + .card-heart {
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.big-card + .card-heart .heart-dot {
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+/*
+ * Il + al centro, grande: fuori dal flusso, così la barra resta alta quanto icona + etichetta.
+ * Il bordo di sotto è in linea con il fondo delle etichette (il bottone ha un'icona e una scritta
+ * invisibili alte come quelle degli altri), quello di sopra sborda appena dalla barra.
+ * L'anello del colore della barra taglia la linea.
+ */
+/* Le voci alte quanto icona + etichetta (prima 56px fissi lasciavano spazio vuoto sotto le scritte). */
+.bar-btn {
+  min-height: 0;
+}
+
+.bar-btn.add {
+  justify-content: flex-start;
+}
+
+.bar-btn.add > .icon,
+.bar-btn.add > .add-spacer {
+  visibility: hidden;
+}
+
+.bar-btn.add .add-circle {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  transform: translateX(-50%);
+  border: 4px solid var(--surface);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Informazioni: il bottone per le donazioni e i link al codice, che si aprono nel browser. */
+.support {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.support .help {
+  margin: 0;
+}
+
+.support .btn {
+  text-decoration: none;
+}
+
+.info-links {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.info-links li + li {
+  border-top: 1px solid var(--line);
+}
+
+.info-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.info-links a > .icon {
+  flex: 0 0 auto;
+  color: var(--brand-strong);
+}
+
+.info-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.info-link-text .help {
+  margin: 0;
+  font-weight: 400;
+}
+
+.busy {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.busy span {
+  padding: 16px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+/*
+ * Vista Grandi, sotto la foto: il titolo su una riga, un filo, poi categoria a sinistra e tempo a
+ * destra. Con il titolo su una riga le card sono tutte uguali.
+ */
+.card-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* Titolo con poca aria sopra e sotto. Stesso corpo e stesso colore per categoria e tempo. */
+.big-card .card-text {
+  padding: 9px 14px 9px;
+}
+
+.card-line .card-meta {
+  min-width: 0;
+  min-height: 1lh;
+  font-size: inherit;
+}
+
+.card-time {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.big-card .card-title {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Solo per la lettura dello schermo. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* I tasti delle donazioni hanno i colori dei due marchi, uguali in tutti i temi. */
+.btn.brand-liberapay {
+  background: #f6c915;
+  border-color: #f6c915;
+  color: #1a171b;
+}
+
+.btn.brand-github {
+  background: #24292f;
+  border-color: #8c959f;
+  color: #ffffff;
+}
+
+.btn .brand-logo {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+}
