@@ -486,7 +486,7 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
             </a>
           </li>
         </ul>
-        <p className="help">{t("Riccy è software libero, con licenza GPL-3.0. Il nome e l'icona di Riccy non sono liberi: chi ne fa una copia deve cambiarli.")}</p>
+        <p className="help">{t("Riccy è software libero, con licenza GPL-3.0 o successive. Il nome e l'icona di Riccy non sono liberi: chi ne fa una copia deve cambiarli.")}</p>
         <p className="help">{t('Caratteri: Fraunces, Atkinson Hyperlegible e Literata (licenza SIL Open Font). Fatto con React e Capacitor (licenza MIT).')}</p>
       </Fold>
         </div>

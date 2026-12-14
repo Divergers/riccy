@@ -18,8 +18,8 @@ import { BACKUP_DIR, cleanFolderPhotos, dayOf, listFolderBackups, readCopyPhotos
  * Lo stato dell'app e tutte le operazioni sui dati. Non sa niente di React: l'interfaccia si
  * iscrive con `subscribe` e legge `get()`.
  *
- * Ogni modifica passa da `commit`, che registra la versione nel registro di sync, salva in
- * IndexedDB e chiede una sincronizzazione poco dopo.
+ * Ogni modifica passa da `commit`, che registra la versione nel registro (`changelog.ts`), salva in
+ * IndexedDB e, se c'è una cartella scelta, aggiorna poco dopo la copia automatica.
  */
 
 export type Theme = 'auto' | 'light' | 'dark' | 'teal' | 'tealDark' | 'highContrast'

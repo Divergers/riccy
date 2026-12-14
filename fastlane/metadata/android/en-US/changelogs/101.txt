@@ -1,0 +1,1 @@
+Small fixes: the licence is now written in full (GPL-3.0 or later) and unused texts were removed. You can now also add Riccy to Obtainium to get updates automatically.

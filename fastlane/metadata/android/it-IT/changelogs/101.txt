@@ -1,0 +1,1 @@
+Piccole correzioni: la licenza è scritta per intero (GPL-3.0 o successive) e sono stati tolti testi non più usati. Riccy ora si può anche aggiungere a Obtainium per ricevere gli aggiornamenti in automatico.

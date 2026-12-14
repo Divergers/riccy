@@ -1,4 +1,4 @@
-# Riccy
+<h1><img src="fastlane/metadata/android/en-US/images/icon.png" width="48" height="48" align="absmiddle" alt=""> Riccy</h1>
 
 **Le tue ricette, sul tuo telefono.** Un ricettario personale per Android: semplice, leggibile,
 senza account e senza pubblicità.
@@ -36,11 +36,11 @@ pubblicità, nessun tracciamento. Riccy usa internet solo quando importi una ric
 ## Scaricare
 
 - **GitHub**: l'APK firmato è nelle [Release](https://github.com/Divergers/riccy/releases/latest).
-- **F-Droid**: in arrivo.
+- **Obtainium**: [aggiungi Riccy](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy) per ricevere gli aggiornamenti direttamente dalle release di GitHub.
 
 Android 7 o più recente. L'impronta SHA-256 del certificato di firma è
 `c0b4fa108df7d8b7b0a88124802791c0a29809b8d60295e937815c375860d2fa`
-(si controlla con `apksigner verify --print-certs riccy-0.1.0.apk`).
+(si controlla con `apksigner verify --print-certs riccy-0.1.1.apk`).
 
 ## Problemi e idee
 

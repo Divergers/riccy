@@ -75,7 +75,6 @@ const EN: Record<string, string> = {
   'Su Riccy': 'About Riccy',
   'Una ricetta mandata da un altro telefono: pagina .html o file .ricetta.': 'A recipe sent from another phone: an .html page or a .ricetta file.',
   'Le tue ricette': 'Your recipes',
-  'Cerca una ricetta o un ingrediente': 'Search a recipe or an ingredient',
   Tutte: 'All',
   Recenti: 'Recent',
   'A-Z': 'A-Z',
@@ -83,7 +82,6 @@ const EN: Record<string, string> = {
   Sezioni: 'Sections',
   'Cosa aggiungere alla spesa': 'What to add to the shopping list',
   'Ancora nessuna ricetta.': 'No recipes yet.',
-  'Tocca «Nuova» per scrivere la prima, oppure apri una ricetta ricevuta su WhatsApp.': 'Tap “New” to write your first one, or open a recipe you received on WhatsApp.',
   'Nessuna ricetta trovata.': 'No recipes found.',
   'Nessuna preferita ancora. Tocca il cuore in una ricetta.': 'No favourites yet. Tap the heart on a recipe.',
   '{n} ricette': '{n} recipes',
@@ -98,10 +96,7 @@ const EN: Record<string, string> = {
   Preparazione: 'Method',
   'Preparazione|tempo': 'Prep',
   Porzioni: 'Servings',
-  Tempo: 'Time',
-  'Prep.': 'Prep',
   Cottura: 'Cooking',
-  Totale: 'Total',
   Fonte: 'Source',
   Modifica: 'Edit',
   Condividi: 'Share',
@@ -126,8 +121,6 @@ const EN: Record<string, string> = {
   'Riporta questa': 'Bring this back',
   'Nessuna versione precedente.': 'No previous versions.',
   'Versione riportata': 'Version restored',
-  'Qui restano le ultime versioni di questa ricetta, solo su questo dispositivo. Se due dispositivi l\'hanno cambiata insieme, la versione che non ha vinto è qui.':
-    'The latest versions of this recipe are kept here, on this device only. If two devices changed it at the same time, the version that did not win is here.',
 
   // Editor
   'Nuova ricetta': 'New recipe',
@@ -217,8 +210,6 @@ const EN: Record<string, string> = {
 
   // Impostazioni a righe
   Tu: 'You',
-  'Scegli una foto': 'Choose a photo',
-  'Usa le iniziali': 'Use initials',
   'Il tuo nome, se vuoi': 'Your name, if you like',
   'Compare nel titolo: «Le ricette di …».': 'It appears in the title: “…’s recipes”.',
   'Le ricette di {name}': "{name}'s recipes",
@@ -227,9 +218,6 @@ const EN: Record<string, string> = {
   'Del telefono': 'Phone default',
   'Riduci animazioni': 'Reduce motion',
   'Pannelli e avvisi compaiono senza movimento.': 'Panels and notices appear without movement.',
-  '«Automatica» segue la lingua del telefono.': '“Automatic” follows the phone language.',
-  'Scegli una cartella su Google Drive: telefono e tablet ci scrivono e si allineano da soli.':
-    'Choose a folder on Google Drive: your phone and tablet write there and stay in step on their own.',
 
   'Tutte le ricette': 'All recipes',
   Ordine: 'Order',
@@ -250,36 +238,18 @@ const EN: Record<string, string> = {
   'Molto piccolo': 'Extra small',
   Piccolo: 'Small',
   'Torta di mele della nonna: 200 g di farina, 3 uova e 3 mele.': "Grandma's apple pie: 200 g flour, 3 eggs and 3 apples.",
-  'Segue il telefono: {name}': 'Follows the phone: {name}',
-  'Altri dispositivi': 'Other devices',
-  Sincronizza: 'Sync',
   'Le ricette eliminate restano qui finché non le ripristini.': 'Deleted recipes stay here until you restore them.',
   'Una copia di tutte le ricette: per tornare indietro o passare a un altro telefono.': 'A copy of all your recipes: to go back in time or move to another phone.',
   Esporta: 'Export',
-  'Scegli una cartella su Google Drive: telefono e tablet si allineano da soli.': 'Choose a Google Drive folder: your phone and tablet stay in step on their own.',
-  'Nessuno, per ora.': 'None yet.',
   Togli: 'Remove',
-  'Togliere «{name}»?': 'Remove “{name}”?',
-  'Il suo file esce dalla cartella. Le ricette che ha scritto restano qui e passano nel file di questo dispositivo, così le riceve anche chi si collega dopo. Se quel dispositivo torna a usare la cartella, rientra da solo.':
-    'Its file leaves the folder. The recipes it wrote stay here and move into this device’s file, so devices that join later get them too. If that device uses the folder again, it comes back on its own.',
-  'Non riesco a raggiungere la cartella: non ho tolto niente. Riprova più tardi.': 'I can’t reach the folder: nothing was removed. Try again later.',
   Backup: 'Backup',
-  "Un backup è una copia di tutte le tue ricette. Puoi tornare a com'era un giorno, oppure recuperare solo quello che manca.":
-    'A backup is a copy of all your recipes. You can go back to how things were on a day, or recover only what is missing.',
-  'Nella cartella, uno al giorno': 'In the folder, one a day',
   'Ricerca dei backup…': 'Looking for backups…',
-  'Ancora nessuno: il primo arriva oggi, alla prima modifica.': 'None yet: the first one arrives today, with your first change.',
   Apri: 'Open',
   'Backup salvato': 'Backup saved',
-  'Salva un backup in un file': 'Save a backup to a file',
-  'Apri un backup da file': 'Open a backup from a file',
-  'Con una cartella scelta, ogni giorno un backup va anche nella cartella «backup».': 'With a folder chosen, a daily backup also goes into its “backup” folder.',
   'Backup di {day}': 'Backup of {day}',
   '{n} ricette in questo backup.': '{n} recipes in this backup.',
   'Torna a questo backup': 'Go back to this backup',
   'Le tue ricette sono già uguali a questo backup.': 'Your recipes already match this backup.',
-  "Tutto torna com'era: {t} vanno nel cestino, {r} tornano com'erano, {a} tornano indietro. Niente si perde: il cestino e le «Versioni precedenti» tengono quello di adesso.":
-    'Everything goes back: {t} move to the bin, {r} go back to how they were, {a} come back. Nothing is lost: the bin and “Previous versions” keep what you have now.',
   'Fatto: le ricette sono come nel backup.': 'Done: your recipes are as in the backup.',
   Recupera: 'Recover',
   "Nel backup non c'era niente da recuperare.": 'Nothing to recover in the backup.',
@@ -287,8 +257,6 @@ const EN: Record<string, string> = {
   'Questo backup non si legge adesso. Riprova tra poco.': "This backup can't be read right now. Try again shortly.",
   Privacy: 'Privacy',
   'Nessun account, nessun server nostro, nessuna statistica: Riccy non manda niente a noi.': 'No account, no server of ours, no statistics: Riccy sends nothing to us.',
-  'Le ricette stanno sul telefono. Se scegli una cartella su Google Drive, ricette e foto vanno anche lì, così come sono, non cifrate: Google le può leggere.':
-    'Your recipes live on your phone. If you choose a Google Drive folder, recipes and photos also go there as they are, not encrypted: Google can read them.',
   'Quando importi una ricetta da un sito, Riccy apre quella pagina come farebbe Chrome sul telefono: il sito vede il tuo indirizzo internet, come quando lo visiti.':
     'When you import a recipe from a website, Riccy opens that page like Chrome on your phone would: the site sees your internet address, as when you visit it.',
   'Quando mandi una ricetta, la pagina con la foto va a chi scegli tu, per esempio su WhatsApp.': 'When you send a recipe, the page with its photo goes to whoever you choose, for example on WhatsApp.',
@@ -300,8 +268,8 @@ const EN: Record<string, string> = {
   'Codice sorgente': 'Source code',
   'Segnala un problema': 'Report a problem',
   'Su GitHub, nelle segnalazioni': 'On GitHub, in the issues',
-  "Riccy è software libero, con licenza GPL-3.0. Il nome e l'icona di Riccy non sono liberi: chi ne fa una copia deve cambiarli.":
-    "Riccy is free software, licensed under the GPL-3.0. The Riccy name and icon are not: anyone making a copy must change them.",
+  "Riccy è software libero, con licenza GPL-3.0 o successive. Il nome e l'icona di Riccy non sono liberi: chi ne fa una copia deve cambiarli.":
+    "Riccy is free software, licensed under the GPL-3.0 or later. The Riccy name and icon are not: anyone making a copy must change them.",
   'Caratteri: Fraunces, Atkinson Hyperlegible e Literata (licenza SIL Open Font). Fatto con React e Capacitor (licenza MIT).':
     'Fonts: Fraunces, Atkinson Hyperlegible and Literata (SIL Open Font License). Made with React and Capacitor (MIT License).',
 
@@ -317,26 +285,15 @@ const EN: Record<string, string> = {
 
   // Ricevute
   'Ricetta ricevuta': 'Recipe received',
-  'Salva nelle mie ricette': 'Save to my recipes',
   'Non ora': 'Not now',
   '{n} ingredienti · {s} passaggi': '{n} ingredients · {s} steps',
-  'Hai già una ricetta con questo titolo: questa si salva come una ricetta in più.': 'You already have a recipe with this title: this one will be saved as an extra recipe.',
   'File non aperto': 'File not opened',
   Chiudi: 'Close',
 
   // Condivisione
-  'Aprila con Riccy per salvarla tra le tue ricette.': 'Open it with Riccy to save it to your recipes.',
-  'La preparazione completa è nel file.': 'The full method is in the file.',
 
   // Impostazioni
-  'Cartella condivisa': 'Shared folder',
-  'Scegli una cartella su Google Drive (o un\'altra cartella sincronizzata): telefono e tablet ci scrivono e si allineano da soli.':
-    'Choose a folder on Google Drive (or another synced folder): your phone and tablet write there and stay in step on their own.',
-  'Scegli cartella': 'Choose folder',
-  'Cambia cartella': 'Change folder',
   Scollega: 'Disconnect',
-  'Sincronizza ora': 'Sync now',
-  'Dati solo su questo dispositivo.': 'Data only on this device.',
   'Aggiungi quelle che mancano': 'Add what’s missing',
   'Aggiunge le ricette che qui non ci sono. Se il backup ha una versione più recente di una ricetta, aggiorna quella.': 'Adds the recipes that aren’t here. If the backup has a newer version of a recipe, it updates that one.',
   'Sostituisci con il backup': 'Replace with the backup',
@@ -345,7 +302,6 @@ const EN: Record<string, string> = {
   'Tornano alla versione del backup: {n}.': 'Back to the backup version: {n}.',
   'Si aggiungono: {n}.': 'Added: {n}.',
   'Sostituisci': 'Replace',
-  'Allineato alle {time}.': 'In step at {time}.',
   '1 ricetta in questo backup.': '1 recipe in this backup.',
   'Salvataggio della copia…': 'Saving the copy…',
   'La copia si aggiorna a ogni modifica.': 'The copy updates after every change.',
@@ -369,17 +325,7 @@ const EN: Record<string, string> = {
   'Le ricette sono cambiate. Un backup tiene al sicuro ricette e foto.': 'Your recipes have changed. A backup keeps recipes and photos safe.',
   'Foto che ora non si trovano nella cartella: {n}. Riprova tra poco.': 'Photos that can’t be found in the folder right now: {n}. Try again shortly.',
   'Backup non salvato. Riprova.': 'Backup not saved. Try again.',
-  'Controllato alle {time}: nessun altro dispositivo, per ora.': 'Checked at {time}: no other device yet.',
-  'Se ne usi già un altro, Drive può metterci un po’ a scaricare la cartella: tocca Sincronizza tra poco.': 'If you already use another one, Drive may need a while to download the folder: tap Sync in a moment.',
-  'Allineamento in corso…': 'Syncing…',
-  'Cartella non raggiungibile adesso. Qui è tutto salvato.': 'Can\'t reach the folder right now. Everything is saved here.',
   'Impossibile scrivere nella cartella adesso. Qui è tutto salvato.': 'Can\'t write to the folder right now. Everything is saved here.',
-  'Ancora da allineare.': 'Not synced yet.',
-  'Altri dispositivi: {list}': 'Other devices: {list}',
-  'senza nome': 'unnamed',
-  'Nome di questo dispositivo': 'This device\'s name',
-  'Es. Telefono di Marco': 'E.g. Marco\'s phone',
-  'Lo vedono gli altri dispositivi della cartella.': 'Other devices in the folder see it.',
   'Il browser non permette di scegliere una cartella. Usa Chrome o Edge.': 'This browser can\'t choose a folder. Use Chrome or Edge.',
   Aspetto: 'Appearance',
   Tema: 'Theme',
@@ -392,7 +338,6 @@ const EN: Record<string, string> = {
   Testo: 'Text',
   Normale: 'Normal',
   Grande: 'Large',
-  'Molto grande': 'Extra large',
   Enorme: 'Huge',
   Lingua: 'Language',
   Automatica: 'Automatic',
@@ -419,17 +364,6 @@ const EN: Record<string, string> = {
   Rosa: 'Pink',
   Grigio: 'Grey',
   'Il cestino è vuoto.': 'The bin is empty.',
-  'Le ricette nel cestino restano finché non le ripristini.': 'Recipes in the bin stay until you restore them.',
-  Copie: 'Copies',
-  'Una copia completa, con le foto, in un solo file. Importarla aggiunge le ricette che mancano e non cancella niente.':
-    'A full copy, with photos, in a single file. Importing it adds missing recipes and deletes nothing.',
-  'Esporta una copia': 'Export a copy',
-  'Importa una copia': 'Import a copy',
   'Apri un file .ricetta': 'Open a .ricetta file',
-  'Copia salvata': 'Copy saved',
-  'Copia importata: {a} nuove, {u} aggiornate.': 'Copy imported: {a} new, {u} updated.',
-  'Nella copia non c\'era niente di nuovo.': 'Nothing new in the copy.',
-  'Con una cartella scelta, ogni giorno una copia dei dati va anche nella cartella «backup».': 'With a folder chosen, a daily copy of your data also goes into its “backup” folder.',
   Informazioni: 'About',
-  'Riccy {v} · le tue ricette, sul tuo telefono. Nessun account, nessun server.': 'Riccy {v} · your recipes, on your phone. No account, no server.',
 }

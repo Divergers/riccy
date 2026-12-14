@@ -3,6 +3,15 @@
 Tutte le novità di Riccy, scritte per chi la usa. La più recente in alto.
 Sezioni: Aggiunto, Cambiato, Corretto, Deprecato, Rimosso, Sicurezza.
 
+## [0.1.1] – 2026-12-13
+
+### Cambiato
+- In Opzioni → Informazioni la licenza è scritta per intero: GPL-3.0 o successive.
+- Riccy si può aggiungere a Obtainium, per ricevere gli aggiornamenti in automatico dalle release su GitHub (link nel sito e nel README).
+
+### Rimosso
+- Testi rimasti della vecchia sincronizzazione tra dispositivi, che l'app non mostrava più.
+
 ## [0.1.0] – 2026-12-12 · prima versione pubblica
 
 ### Aggiunto
