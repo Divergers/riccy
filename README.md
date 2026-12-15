@@ -3,13 +3,14 @@
 **Your recipes, on your phone.** A personal recipe book for Android: simple, easy to read,
 no account and no ads.
 
-[Italiano](README.it.md)
+[Italiano](README.it.md) · [Website](https://divergers.github.io/riccy/en.html)
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="The recipe list" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="An open recipe" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="The shopping list" />
+  <a href="https://github.com/Divergers/riccy/releases/latest"><img src=".github/buttons/en/download.svg" height="38" alt="Download the APK"></a>&nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy"><img src=".github/buttons/obtainium.png" height="38" alt="Get it on Obtainium"></a>
+  <a href="https://liberapay.com/Mk07/donate"><img src="https://liberapay.com/assets/widgets/donate.svg" width="105" alt="Donate with Liberapay"></a>&nbsp;<a href="https://github.com/sponsors/Mirko007-80"><img src=".github/buttons/en/sponsors.svg" height="38" alt="Sponsor on GitHub"></a>
 </p>
+
+<pre><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="The recipe list"></a> <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="An open recipe"></a> <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="The shopping list"></a> <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="The recipe list, half in the light theme and half in the dark one"></a> <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="An open recipe, half in the light theme and half in the dark one"></a></pre>
 
 ## What it does
 
@@ -52,7 +53,25 @@ happened, with your phone model and Android version. Italian or English, both ar
 Riccy is free and will stay free. If you find it useful, you can buy its maker a coffee on
 [Liberapay](https://liberapay.com/Mk07/donate) or through [GitHub Sponsors](https://github.com/sponsors/Mirko007-80).
 
-## Building
+## Licence
+
+Riccy is free software: you can use, study, change and share it under the
+[GNU General Public License, version 3 or later](LICENSE) (GPL-3.0-or-later).
+Anyone who distributes a modified version must publish its source code under the same licence.
+
+**Name and icon.** The licence covers the code, not the name "Riccy" or its icon (the chef's hat).
+A modified copy must be distributed with a different name and icon, so nobody mistakes it for the original.
+
+The Fraunces, Atkinson Hyperlegible and Literata fonts are under the SIL Open Font License; React and
+Capacitor under the MIT License.
+
+## For developers
+
+Riccy is built with the help of AI. Its code is all here: you can read it, build it and check it.
+What changed in each version is in the [changelog](CHANGELOG.md) (in Italian).
+
+<details>
+<summary><b>Building</b></summary>
 
 You need Node 24.13.0 (with npm 11.6.2), JDK 21 and the Android SDK (platform 36).
 
@@ -78,7 +97,10 @@ In the browser, with `npm run dev`, the backup folder can be chosen in Chrome or
 through a small proxy that exists only in the dev server (`vite.config.ts`). The APK uses Capacitor's
 native HTTP client.
 
-## How it works
+</details>
+
+<details>
+<summary><b>How it works</b></summary>
 
 React 19, Vite and TypeScript inside Capacitor 8. The native code is in
 `android/app/src/main/java/app/divergers/riccy/` (folder access, saving files, sharing, incoming files).
@@ -94,16 +116,4 @@ React 19, Vite and TypeScript inside Capacitor 8. The native code is in
 - **Translations** (`src/i18n.ts`): the key is the Italian sentence.
 - **Icon**: `python scripts/make-icons.py` rebuilds the Android icons, splash screens and favicon.
 
-What changed in each version is in the [changelog](CHANGELOG.md) (in Italian).
-
-## Licence
-
-Riccy is free software: you can use, study, change and share it under the
-[GNU General Public License, version 3 or later](LICENSE) (GPL-3.0-or-later).
-Anyone who distributes a modified version must publish its source code under the same licence.
-
-**Name and icon.** The licence covers the code, not the name "Riccy" or its icon (the chef's hat).
-A modified copy must be distributed with a different name and icon, so nobody mistakes it for the original.
-
-The Fraunces, Atkinson Hyperlegible and Literata fonts are under the SIL Open Font License; React and
-Capacitor under the MIT License.
+</details>
