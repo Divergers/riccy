@@ -9,7 +9,8 @@ import type { Category, Recipe } from './types'
  * Se non c'è, prendiamo almeno titolo, foto e link (meta Open Graph) e la persona completa a mano.
  *
  * Il risultato non si salva mai da solo: apre l'editor, dove si controlla tutto prima di salvare.
- * Tutto ciò che arriva dalla pagina è testo non fidato: si tolgono tag e si limita la lunghezza.
+ * Tutto ciò che arriva dalla pagina è testo non fidato: si tolgono i tag. I testi restano interi:
+ * il solo limite è la grandezza della pagina.
  */
 
 export const MAX_PAGE = 5 * 1024 * 1024
@@ -30,45 +31,136 @@ export type Extracted = {
   sourceUrl: string
 }
 
-const NAMED: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', egrave: 'è', eacute: 'é', agrave: 'à', aacute: 'á',
-  igrave: 'ì', iacute: 'í', ograve: 'ò', oacute: 'ó', ugrave: 'ù', uacute: 'ú', Egrave: 'È', Eacute: 'É', Agrave: 'À',
-  ccedil: 'ç', ntilde: 'ñ', deg: '°', frac12: '½', frac14: '¼', frac34: '¾', hellip: '…', rsquo: '’', lsquo: '‘',
-  rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', times: '×', middot: '·', euro: '€', laquo: '«', raquo: '»',
-}
+/** I nomi HTML dei caratteri da 160 a 255, in ordine. Maiuscole e minuscole contano: `Uuml` è Ü, `uuml` è ü. */
+const LATIN1 = (
+  'nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest ' +
+  'Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig ' +
+  'agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml'
+).split(' ')
+
+const NAMED = new Map<string, string>([
+  ...LATIN1.map((name, index): [string, string] => [name, String.fromCharCode(160 + index)]),
+  ...Object.entries({
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', shy: '', OElig: 'Œ', oelig: 'œ', Scaron: 'Š', scaron: 'š', Yuml: 'Ÿ',
+    hellip: '…', rsquo: '’', lsquo: '‘', sbquo: '‚', rdquo: '”', ldquo: '“', bdquo: '„', ndash: '–', mdash: '—', minus: '−', bull: '•',
+    euro: '€', trade: '™', prime: '′', Prime: '″', frac13: '⅓', frac23: '⅔', frac15: '⅕', frac18: '⅛', frac38: '⅜', frac58: '⅝', frac78: '⅞', frasl: '⁄',
+    ensp: ' ', emsp: ' ', thinsp: ' ', zwnj: '', zwj: '', le: '≤', ge: '≥', asymp: '≈', lsaquo: '‹', rsaquo: '›', dagger: '†', permil: '‰',
+  }),
+])
+
+/** I siti vecchi scrivono `&#146;` per l'apostrofo: i numeri da 128 a 159 valgono come in Windows-1252. */
+const WINDOWS_1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ'
 
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, code: string) => {
     if (code[0] === '#') {
       const value = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+      if (value >= 128 && value < 160) return WINDOWS_1252[value - 128]
       return Number.isFinite(value) && value > 0 && value < 0x110000 ? String.fromCodePoint(value) : match
     }
-    return NAMED[code] ?? match
+    return NAMED.get(code) ?? match
   })
 }
 
-/** Testo pulito: niente tag HTML, entità decodificate, spazi compattati. */
-export function cleanText(value: unknown, max = 5000): string {
-  if (typeof value === 'number') return String(value)
-  if (typeof value !== 'string') return ''
-  const noTags = value.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, ' ')
-  return decodeEntities(decodeEntities(noTags))
-    .split('\n')
-    .map((line) => line.replace(/[ \t ]+/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n')
-    .slice(0, max)
+/*
+ * Le pagine possono essere enormi e scritte male (tag e virgolette mai chiusi). Le ricerche qui sotto passano
+ * sul testo una volta sola: un'espressione che riparte da ogni «<» bloccherebbe l'app per minuti.
+ */
+
+function stripComments(text: string): string {
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = text.indexOf('<!--', from)
+    const end = start < 0 ? -1 : text.indexOf('-->', start + 4)
+    if (end < 0) return out + text.slice(from)
+    out += `${text.slice(from, start)} `
+    from = end + 3
+  }
 }
 
-/** Durata ISO 8601 («PT1H30M», «P0DT0H45M») in minuti. Anche un numero semplice vale come minuti. */
+/** I blocchi `<nome …>contenuto</nome>`. */
+function* elements(html: string, name: string): Generator<{ tag: string; content: string }> {
+  const open = new RegExp(`<${name}(?=[\\s>])`, 'gi')
+  const close = new RegExp(`</${name}\\s*>`, 'gi')
+  while (open.exec(html)) {
+    const start = open.lastIndex
+    const end = html.indexOf('>', start)
+    if (end < 0) return
+    close.lastIndex = end + 1
+    const found = close.exec(html)
+    if (!found) return
+    yield { tag: html.slice(start, end), content: html.slice(end + 1, found.index) }
+    open.lastIndex = close.lastIndex
+  }
+}
+
+/** Dove finisce il tag che comincia in `from`: un «>» tra virgolette non conta (si aprono solo dopo «=»). -1 se non si chiudono. */
+function tagEnd(html: string, from: number): number {
+  let index = from
+  let value = false
+  while (index < html.length) {
+    const char = html[index]
+    if (char === '>') return index
+    if (value && (char === '"' || char === "'")) {
+      index = html.indexOf(char, index + 1)
+      if (index < 0) return -1
+    }
+    value = char === '=' || (value && /\s/.test(char))
+    index += 1
+  }
+  return -1
+}
+
+/** Via i tag, a capo dove finisce un blocco. «cuoci a <180 °C» non è un tag: dopo il «<» ci vuole una lettera. */
+function stripTags(text: string): string {
+  return stripComments(text)
+    .replace(/<br\s*\/?>|<\/(?:p|li|div|h[1-6])\s*>/gi, '\n')
+    .replace(/<\/?[a-z][^<>]*>/gi, ' ')
+}
+
+/** Testo pulito: niente tag HTML (anche scritti in codice, `&lt;p&gt;`), entità decodificate, spazi compattati. Mai accorciato. */
+export function cleanText(value: unknown): string {
+  if (typeof value === 'number') return String(value)
+  if (typeof value !== 'string') return ''
+  return decodeEntities(stripTags(decodeEntities(stripTags(value))))
+    .split(/\r\n?|\n/)
+    .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** Per titolo, porzioni e singoli ingredienti: tutto su una riga. */
+function oneLine(value: unknown): string {
+  return cleanText(value).replace(/\n/g, ' ')
+}
+
+/**
+ * Le durate scritte a parole: «1 ora e 30 minuti», «1h30», «45 min», «1:30». Vale solo se si capisce tutto:
+ * meglio un tempo vuoto di uno sbagliato, quindi «30-40 min» resta da scrivere a mano.
+ */
+function wordMinutes(text: string): number | null {
+  if (/^\d+$/.test(text)) return Number(text)
+  const clock = /^(\d{1,2}):([0-5]\d)$/.exec(text)
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2])
+  const match = /^(?:(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hours?|or[ae]|heures?|horas?|std\.?|stunden?))?\s*(?:(?:e|and|et|y|und|,)\s+)?(?:(\d+)\s*(m|mins?\.?|minut[ioe]s?|minuten?|minutos?|['′])?)?$/i.exec(text)
+  if (!match || (match[1] == null && (match[2] == null || !match[3]))) return null
+  return Math.round(Number((match[1] ?? '0').replace(',', '.')) * 60 + Number(match[2] ?? 0))
+}
+
+/** Durata ISO 8601 («PT1H30M», «P0Y0M0DT0H35M0.000S», anche «PT1H30») o a parole, in minuti. */
 export function isoMinutes(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return Math.round(value)
   if (typeof value !== 'string') return null
-  const match = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i.exec(value.trim())
-  if (!match || value.trim() === 'P' || value.trim().toUpperCase() === 'PT') return /^\d+$/.test(value.trim()) ? Number(value.trim()) : null
-  const [, d, h, m, s] = match
-  const total = Number(d ?? 0) * 1440 + Number(h ?? 0) * 60 + Number(m ?? 0) + Number(s ?? 0) / 60
-  return Number.isFinite(total) ? Math.round(total) : null
+  const text = cleanText(value).replace(/\s+/g, ' ')
+  if (text.length > 60) return null
+  const n = '(\\d+(?:[.,]\\d+)?)'
+  const match = new RegExp(`^P(?:${n}Y)?(?:${n}M)?(?:${n}W)?(?:${n}D)?(?:T(?:${n}H)?(?:${n}(?:M|$))?(?:${n}S)?)?$`, 'i').exec(text)
+  if (!match) return wordMinutes(text)
+  const [years, months, weeks, days, hours, minutes, seconds] = match.slice(1).map((part) => (part == null ? null : Number(part.replace(',', '.'))))
+  // «PT30» senza unità è ambiguo; mesi e anni non sono tempi di cucina.
+  if (years || months || match.slice(1).every((part) => part == null) || (/\d$/.test(text) && hours == null)) return null
+  return Math.round((weeks ?? 0) * 10080 + (days ?? 0) * 1440 + (hours ?? 0) * 60 + (minutes ?? 0) + (seconds ?? 0) / 60)
 }
 
 function typesOf(node: Record<string, unknown>): string[] {
@@ -101,26 +193,77 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
-/** Passaggi: testo semplice, `HowToStep`, `HowToSection` con i suoi passaggi, o un unico testo a righe. */
-function stepsOf(value: unknown, depth = 0): string[] {
-  if (depth > 5) return []
+/** Un unico testo con tutti i passaggi: una riga per passaggio, oppure «1. … 2. … 3. …» di seguito. */
+function splitSteps(text: string): string[] {
+  const lines = text.split('\n')
+  if (lines.length > 1) return lines.map((line) => line.replace(/^\d+[.)]\s+/, '').trim()).filter(Boolean)
+  if (!/^1[.)]\s/.test(text)) return text ? [text.replace(/^\d+[.)]\s+/, '')] : []
+  // I numeri devono essere di fila e venire dopo la fine di una frase: «aggiungi 2. cucchiai» non divide.
   const out: string[] = []
-  for (const item of list(value)) {
-    if (typeof item === 'string') {
-      const text = cleanText(item)
-      // Un solo testo con tutti i passaggi: una riga per passaggio.
-      out.push(...text.split('\n').map((line) => line.replace(/^\d+[.)]\s+/, '').trim()).filter(Boolean))
-    } else if (item && typeof item === 'object') {
-      const node = item as Record<string, unknown>
-      if (typesOf(node).includes('HowToSection') || Array.isArray(node.itemListElement)) {
-        out.push(...stepsOf(node.itemListElement, depth + 1))
-      } else {
-        const text = cleanText(node.text ?? node.name ?? node.description)
-        if (text) out.push(text)
-      }
-    }
+  let rest = text.replace(/^1[.)]\s+/, '')
+  for (let next = 2; ; next += 1) {
+    const cut = new RegExp(`[.!?;)]\\s+${next}[.)]\\s+`).exec(rest)
+    if (!cut) break
+    out.push(rest.slice(0, cut.index + 1))
+    rest = rest.slice(cut.index + cut[0].length)
   }
-  return out.map((step) => step.slice(0, 5000)).slice(0, 100)
+  return [...out, rest]
+}
+
+/** Titoli che non dicono niente: «Passaggio 1», o «Preparazione» quando la sezione è una sola. */
+const NUMBERED_NAME = /^(?:step|passo|passaggio|fase|étape|paso|schritt)?\s*\d+\s*[.:)]?$/i
+const GENERIC_SECTIONS = new Set(['preparazione', 'procedimento', 'istruzioni', 'instructions', 'method', 'directions', 'preparation', 'steps'])
+
+/** «Per la crema», a capo, il passaggio. Se il testo comincia già così, resta com'è. */
+function withHeading(heading: string, text: string): string {
+  if (!heading) return text
+  if (!text) return heading
+  const start = fold(heading.replace(/\s*(?:…|\.{3})$/, ''))
+  if (NUMBERED_NAME.test(heading) || fold(text.replace(/\n/g, ' ')).startsWith(start)) return text
+  return `${/[:.!?]$/.test(heading) ? heading : `${heading}:`}\n${text}`
+}
+
+const hasType = (node: Record<string, unknown>, name: string) => typesOf(node).some((type) => type === name || type.endsWith(`/${name}`))
+
+/**
+ * Passaggi: testo semplice, `HowToStep`, `HowToSection` con i suoi passaggi, o un unico testo con tutto.
+ * Il titolo di una sezione («Per la crema») va in testa al suo primo passaggio.
+ */
+function stepsOf(value: unknown, title: string, depth = 0): string[] {
+  if (depth > 5) return []
+  const items = list(value)
+  const out: string[] = []
+  for (const item of items) {
+    if (typeof item === 'string') {
+      out.push(...splitSteps(cleanText(item)))
+      continue
+    }
+    if (!item || typeof item !== 'object') continue
+    const node = item as Record<string, unknown>
+    const name = oneLine(node.name)
+    const inner = node.itemListElement ?? (hasType(node, 'ListItem') ? node.item : undefined)
+    const steps = inner == null ? [] : stepsOf(inner, title, depth + 1)
+    if (steps.length > 0) {
+      const lone = items.length === 1 && GENERIC_SECTIONS.has(fold(name).replace(/:$/, ''))
+      const titled = hasType(node, 'HowToSection') || hasType(node, 'HowToStep')
+      steps[0] = withHeading(!titled || lone || fold(name) === fold(title) ? '' : name, steps[0])
+      out.push(...steps)
+      continue
+    }
+    const text = cleanText(node.text) || cleanText(node.description)
+    // Un solo oggetto con dentro tutta la ricetta si divide; se sono tanti, ognuno è già un passaggio.
+    const written = items.length === 1 ? splitSteps(text) : [text]
+    written[0] = withHeading(name, written[0] ?? '')
+    out.push(...written.filter(Boolean))
+  }
+  return out
+}
+
+/** Un ingrediente per voce, su una riga; un unico testo con tutto si divide a capo. */
+function ingredientsOf(value: unknown): string[] {
+  const items = list(value)
+  const lines = items.length === 1 ? cleanText(items[0]).split('\n') : items.map(oneLine)
+  return lines.filter(Boolean)
 }
 
 function imageOf(value: unknown, base: string): string | null {
@@ -144,7 +287,7 @@ function absoluteUrl(value: string, base: string): string | null {
 }
 
 function yieldOf(value: unknown): string {
-  const items = list(value).map((item) => cleanText(item, 60)).filter(Boolean)
+  const items = list(value).map(oneLine).filter(Boolean)
   // Spesso c'è sia «4» sia «4 porzioni»: si tiene la versione più descrittiva.
   return items.sort((a, b) => b.length - a.length)[0] ?? ''
 }
@@ -157,7 +300,7 @@ const GENERIC_TAGS = new Set(['ricetta', 'ricette', 'cucina', 'cucinare', 'cibo'
  * (molti siti mettono «Farina 00», «Acqua»…). Al massimo 6.
  */
 function keywordsOf(value: unknown, title: string, ingredients: string[]): string[] {
-  const text = list(value).map((item) => cleanText(item, 500)).join(',')
+  const text = list(value).map(oneLine).join(',')
   const name = fold(title)
   const stuff = fold(ingredients.join('\n'))
   return parseTags(text)
@@ -168,17 +311,39 @@ function keywordsOf(value: unknown, title: string, ingredients: string[]): strin
     .slice(0, 6)
 }
 
+/**
+ * Alcuni siti vanno a capo dentro le stringhe, e il JSON non lo permette: lì l'a capo diventa `\\n`.
+ * Toglierlo unirebbe tutti i passaggi in uno.
+ */
+function repairJson(raw: string): string {
+  let inside = false
+  let out = ''
+  for (let index = 0; index < raw.length; index += 1) {
+    const char = raw[index]
+    if (inside && char === '\\') {
+      out += char + (raw[index + 1] ?? '')
+      index += 1
+      continue
+    }
+    if (char === '"') inside = !inside
+    if (!inside || char >= ' ') out += char
+    else if (char === '\n') out += '\\n'
+    else if (char === '\r') out += raw[index + 1] === '\n' ? '' : '\\n'
+    else out += ' '
+  }
+  return out
+}
+
 function jsonLdBlocks(html: string): unknown[] {
   const out: unknown[] = []
-  const pattern = /<script[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi
-  for (const match of html.matchAll(pattern)) {
-    const raw = match[1].trim().replace(/^<!\[CDATA\[|\]\]>$/g, '')
+  for (const { tag, content } of elements(html, 'script')) {
+    if (!/application\/ld\+json/i.test(tag)) continue
+    const raw = content.trim().replace(/^<!\[CDATA\[|\]\]>$/g, '')
     try {
       out.push(JSON.parse(raw))
     } catch {
-      // Alcuni siti mettono caratteri di controllo dentro le stringhe: si riprova togliendoli.
       try {
-        out.push(JSON.parse(raw.replace(/[\u0000-\u001f]+/g, ' ')))
+        out.push(JSON.parse(repairJson(raw)))
       } catch {
         // Blocco illeggibile: si passa al prossimo.
       }
@@ -187,28 +352,73 @@ function jsonLdBlocks(html: string): unknown[] {
   return out
 }
 
-function metaContent(html: string, names: string[]): string {
-  for (const name of names) {
-    const escaped = name.replace(/[.:]/g, '\\$&')
-    const a = new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']*)["']`, 'i').exec(html)
-    const b = new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']*)["'][^>]*(?:property|name)\\s*=\\s*["']${escaped}["']`, 'i').exec(html)
-    const value = (a ?? b)?.[1]
-    if (value && value.trim()) return cleanText(value, 2000)
+/** Gli attributi di un tag, ognuno con le sue virgolette: «Torta dell'Abate» tra virgolette doppie resta intero. */
+function attributes(tag: string): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const [, name, double, single, bare] of tag.matchAll(/[\s"'/]([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+    if (!out.has(name.toLowerCase())) out.set(name.toLowerCase(), double ?? single ?? bare)
   }
-  return ''
+  return out
+}
+
+function metaTags(html: string): Map<string, string> {
+  const out = new Map<string, string>()
+  const open = /<meta(?=\s)/gi
+  let quotes = true
+  while (open.exec(html)) {
+    let end = quotes ? tagEnd(html, open.lastIndex) : -1
+    if (end < 0) {
+      // Da qui in poi le virgolette non si chiudono: basta il primo «>».
+      quotes = false
+      end = html.indexOf('>', open.lastIndex)
+      if (end < 0) break
+    }
+    const attrs = attributes(html.slice(open.lastIndex, end))
+    open.lastIndex = end
+    const content = cleanText(attrs.get('content'))
+    for (const key of [attrs.get('property'), attrs.get('name')]) {
+      if (key && content && !out.has(key.toLowerCase())) out.set(key.toLowerCase(), content)
+    }
+  }
+  return out
+}
+
+/**
+ * Dai byte della pagina al testo. I siti vecchi non sono in UTF-8: se i byte non lo sono, vale la codifica
+ * dichiarata dal sito, poi quella nella pagina, poi Windows-1252, la più comune. Così gli accenti restano giusti.
+ */
+export function decodePage(bytes: Uint8Array, contentType = ''): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    const head = new TextDecoder('windows-1252').decode(bytes.subarray(0, 4096))
+    const declared = [contentType, ...(head.match(/<meta[^>]*>/gi) ?? [])].map((text) => /charset\s*=\s*["']?\s*([\w-]+)/i.exec(text)?.[1])
+    for (const name of [...declared, 'windows-1252']) {
+      if (!name) continue
+      try {
+        return new TextDecoder(name).decode(bytes)
+      } catch {
+        // Codifica sconosciuta: si prova la prossima.
+      }
+    }
+    return new TextDecoder().decode(bytes)
+  }
 }
 
 export function extractRecipe(html: string, pageUrl: string): Extracted {
   const page = html.slice(0, MAX_PAGE)
-  const sourceUrl = metaContent(page, ['og:url']) && absoluteUrl(metaContent(page, ['og:url']), pageUrl) ? absoluteUrl(metaContent(page, ['og:url']), pageUrl)! : pageUrl
+  const metas = metaTags(page)
+  const meta = (...names: string[]) => names.map((name) => metas.get(name)).find(Boolean) ?? ''
+  const sourceUrl = (meta('og:url') && absoluteUrl(meta('og:url'), pageUrl)) || pageUrl
   let node: Record<string, unknown> | null = null
   for (const block of jsonLdBlocks(page)) {
     node = findRecipeNode(block)
     if (node) break
   }
   if (node) {
-    const ingredients = list(node.recipeIngredient ?? node.ingredients).map((item) => cleanText(item, 500)).filter(Boolean).slice(0, 200)
-    const steps = stepsOf(node.recipeInstructions)
+    const title = oneLine(node.name) || oneLine(node.headline) || oneLine(meta('og:title', 'twitter:title'))
+    const ingredients = ingredientsOf(node.recipeIngredient ?? node.ingredients)
+    const steps = stepsOf(node.recipeInstructions, title)
     let prep = isoMinutes(node.prepTime)
     let cook = isoMinutes(node.cookTime)
     const total = isoMinutes(node.totalTime)
@@ -216,12 +426,11 @@ export function extractRecipe(html: string, pageUrl: string): Extracted {
     if (prep == null && cook == null && total) prep = total
     if (prep === 0) prep = null
     if (cook === 0) cook = null
-    const category = list(node.recipeCategory).map((item) => cleanText(item, 60)).find(Boolean) ?? ''
-    const title = cleanText(node.name ?? node.headline, 200) || metaContent(page, ['og:title', 'twitter:title'])
+    const category = list(node.recipeCategory).map(oneLine).find(Boolean) ?? ''
     return {
       quality: ingredients.length > 0 || steps.length > 0 ? 'full' : 'basic',
       title,
-      description: cleanText(node.description, 1000),
+      description: cleanText(node.description),
       ingredients,
       steps,
       prepMinutes: prep,
@@ -229,15 +438,15 @@ export function extractRecipe(html: string, pageUrl: string): Extracted {
       servings: yieldOf(node.recipeYield),
       category,
       tags: keywordsOf(node.keywords, title, ingredients),
-      imageUrl: imageOf(node.image ?? node.thumbnailUrl, pageUrl) ?? imageOf(metaContent(page, ['og:image', 'twitter:image']), pageUrl),
+      imageUrl: imageOf(node.image ?? node.thumbnailUrl, pageUrl) ?? imageOf(meta('og:image', 'twitter:image'), pageUrl),
       sourceUrl,
     }
   }
-  const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(page)?.[1] ?? ''
+  const [titleTag] = elements(page, 'title')
   return {
     quality: 'basic',
-    title: metaContent(page, ['og:title', 'twitter:title']) || cleanText(titleTag, 200),
-    description: metaContent(page, ['og:description', 'description']).slice(0, 1000),
+    title: oneLine(meta('og:title', 'twitter:title')) || oneLine(titleTag?.content),
+    description: meta('og:description', 'description'),
     ingredients: [],
     steps: [],
     prepMinutes: null,
@@ -245,7 +454,7 @@ export function extractRecipe(html: string, pageUrl: string): Extracted {
     servings: '',
     category: '',
     tags: [],
-    imageUrl: imageOf(metaContent(page, ['og:image', 'twitter:image']), pageUrl),
+    imageUrl: imageOf(meta('og:image', 'twitter:image'), pageUrl),
     sourceUrl,
   }
 }

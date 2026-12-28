@@ -1,6 +1,7 @@
 import { newId } from './id'
 import { fold } from './recipes'
-import { PERSONAL, type Category, type Recipe } from './types'
+import { isPhotoData } from './photo'
+import { cleanMinutes, PERSONAL, wholeLines, wholeText, type Category, type Recipe } from './types'
 import { extractRecipe } from './webImport'
 
 /*
@@ -104,22 +105,13 @@ export function readSharedText(text: string): ParsedShare {
   }
 }
 
-function strings(value: unknown, maxItems: number, maxLength: number): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string').slice(0, maxItems).map((item) => item.slice(0, maxLength))
-}
-
-function minutes(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.min(Math.round(value), 60 * 24 * 14) : null
-}
-
 function str(value: unknown, max: number): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
 }
 
 export type ParsedShare = { ok: true; file: ShareFile } | { ok: false; message: string }
 
-/** Legge un file `.ricetta`. Tutto ciò che arriva da fuori è ripulito e limitato. */
+/** Legge un file `.ricetta`. Quello che arriva da fuori è controllato; i testi restano interi (il limite è MAX_FILE). */
 export function parseShareFile(text: string): ParsedShare {
   if (text.length > MAX_FILE) return { ok: false, message: 'Il file è troppo grande per essere una ricetta.' }
   let value: unknown
@@ -133,21 +125,21 @@ export function parseShareFile(text: string): ParsedShare {
   if (file.version !== 1) return { ok: false, message: 'Questa ricetta viene da una versione più nuova di Riccy. Aggiorna l\'app.' }
   const raw = (file.recipe && typeof file.recipe === 'object' ? file.recipe : {}) as Record<string, unknown>
   const recipe: SharedRecipe = {
-    title: str(raw.title, 200).trim(),
-    description: str(raw.description, 5000),
-    ingredients: strings(raw.ingredients, 200, 500),
-    steps: strings(raw.steps, 100, 5000),
-    prepMinutes: minutes(raw.prepMinutes),
-    cookMinutes: minutes(raw.cookMinutes),
-    servings: str(raw.servings, 60),
+    title: wholeText(raw.title).trim(),
+    description: wholeText(raw.description),
+    ingredients: wholeLines(raw.ingredients),
+    steps: wholeLines(raw.steps),
+    prepMinutes: cleanMinutes(raw.prepMinutes),
+    cookMinutes: cleanMinutes(raw.cookMinutes),
+    servings: wholeText(raw.servings),
     category: str(raw.category, 60).trim(),
-    tags: strings(raw.tags, 30, 40),
-    sourceUrl: /^https?:\/\//i.test(str(raw.sourceUrl, 2000)) ? str(raw.sourceUrl, 2000) : '',
+    tags: wholeLines(raw.tags),
+    sourceUrl: /^https?:\/\//i.test(wholeText(raw.sourceUrl)) ? wholeText(raw.sourceUrl) : '',
   }
   if (!recipe.title && recipe.ingredients.length === 0 && recipe.steps.length === 0) {
     return { ok: false, message: 'La ricetta nel file è vuota.' }
   }
-  const photo = typeof file.photo === 'string' && file.photo.length <= MAX_PHOTO && /^[A-Za-z0-9+/=]+$/.test(file.photo.slice(0, 200)) ? file.photo : null
+  const photo = isPhotoData(file.photo) && file.photo.length <= MAX_PHOTO ? file.photo : null
   return { ok: true, file: { format: 'riccy-recipe', version: 1, sharedAt: str(file.sharedAt, 40), recipe, photo } }
 }
 

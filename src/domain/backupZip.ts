@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import type { CopyFile } from './backup'
+import { isPhotoData } from './photo'
 
 /*
  * Il backup di «Esporta»: uno zip con le ricette in `riccy.json` e le foto come normali .jpg in `foto/`.
@@ -24,7 +25,7 @@ export function fromBase64(text: string): Uint8Array {
 export function packCopy(file: CopyFile): Uint8Array {
   const entries: Zippable = { [DATA]: strToU8(JSON.stringify({ ...file, photos: {} })) }
   // Le foto sono già compresse: si mettono così come sono.
-  for (const [name, data] of Object.entries(file.photos)) entries[`foto/${name}`] = [fromBase64(data), { level: 0 }]
+  for (const [name, data] of Object.entries(file.photos)) if (isPhotoData(data)) entries[`foto/${name}`] = [fromBase64(data), { level: 0 }]
   return zipSync(entries)
 }
 

@@ -8,7 +8,7 @@ Riccy è il ricettario personale sul telefono: semplice, leggibile, senza accoun
 <li><b>Mentre cucini</b>: tocchi un ingrediente o un passaggio per spuntarlo, e lo schermo può restare acceso.</li>
 <li><b>Il tuo backup</b>: ricette e foto in un solo file zip, da esportare e importare su un altro telefono. Se scegli una cartella, Riccy ci salva anche una copia.</li>
 <li><b>Condividi su WhatsApp</b>: la ricetta parte come pagina web. Chi non ha Riccy la legge nel browser, chi ce l'ha la salva con un tocco.</li>
-<li><b>Niente va perso</b>: cestino, versioni precedenti di ogni ricetta e un promemoria quando è ora di fare il backup.</li>
+<li><b>Puoi tornare indietro</b>: cestino per 30 giorni, versioni precedenti di ogni ricetta e un promemoria quando è ora di fare il backup.</li>
 </ul>
 
 <b>Leggibile per tutti</b>

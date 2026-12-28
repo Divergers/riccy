@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { formatMinutes, isGroupLine, totalMinutes } from '../domain/recipes'
+import { trashDeadline } from '../domain/trash'
 import { shoppingChoices, type ShoppingChoice } from '../domain/shopping'
-import { categoryName, language, t } from '../i18n'
+import { categoryName, dayName, language, t } from '../i18n'
 import type { AppState, Store } from '../state/store'
 import { Icon } from './icons'
-import { Photo, Sheet, useBack, type Toast } from './kit'
+import { ConfirmDelete, once, Photo, Sheet, useBack, type Toast } from './kit'
 import { shrinkPhoto } from './photo'
 
 type WakeLock = { release(): Promise<void> }
@@ -51,6 +52,7 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [awake, setAwake] = useState(false)
   const [versions, setVersions] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [shopping, setShopping] = useState<ShoppingChoice[] | null>(null)
   const wakeSupported = useWakeLock(awake)
   useBack(onBack)
@@ -79,11 +81,13 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
 
   const category = recipe.categoryId ? state.snapshot.categories.find((item) => item.id === recipe.categoryId && !item.deletedAt) : undefined
   const total = totalMinutes(recipe)
+  const deadline = trashDeadline(recipe, state.trashSince)
   const tick = (key: string) => {
-    const next = new Set(ticked)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    setTicked(next)
+    setTicked((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   }
   const history = state.history[recipe.id] ?? []
   let stepNumber = 0
@@ -126,7 +130,7 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
       <div className="recipe-body">
         {recipe.deletedAt && (
           <div className="notice">
-            <span>{t('Questa ricetta è nel cestino.')}</span>
+            <span>{deadline ? t('Questa ricetta è nel cestino. Si cancella dopo {day}.', { day: dayName(deadline) }) : t('Questa ricetta è nel cestino.')}</span>
             <button type="button" className="btn small" onClick={() => void store.restoreRecipe(recipe.id)}>
               {t('Ripristina')}
             </button>
@@ -199,7 +203,7 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
                   </li>
                 ) : (
                   <li key={index}>
-                    <button type="button" className={`line${ticked.has(`i${index}`) ? ' done' : ''}`} onClick={() => tick(`i${index}`)}>
+                    <button type="button" role="checkbox" aria-checked={ticked.has(`i${index}`)} className={`line${ticked.has(`i${index}`) ? ' done' : ''}`} onClick={() => tick(`i${index}`)}>
                       <span className="dot" />
                       {line}
                     </button>
@@ -225,7 +229,7 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
                 stepNumber += 1
                 return (
                   <li key={index}>
-                    <button type="button" className={`line step${ticked.has(`s${index}`) ? ' done' : ''}`} onClick={() => tick(`s${index}`)}>
+                    <button type="button" role="checkbox" aria-checked={ticked.has(`s${index}`)} className={`line step${ticked.has(`s${index}`) ? ' done' : ''}`} onClick={() => tick(`s${index}`)}>
                       <span className="step-no">{stepNumber}</span>
                       <span className="step-text">{step}</span>
                     </button>
@@ -250,12 +254,12 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
             type="button"
             className="btn ghost"
             onClick={() =>
-              void store.duplicateRecipe(recipe.id, t('copia')).then((copy) => {
+              once('duplicate', () => store.duplicateRecipe(recipe.id, t('copia')).then((copy) => {
                 if (copy) {
                   toast({ text: t('Ricetta duplicata') })
                   onOpen(copy)
                 }
-              })
+              }))
             }
           >
             <Icon name="copy" size={18} />
@@ -266,7 +270,12 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
             {t('Versioni precedenti')}
             {history.length > 0 && <span className="badge">{history.length}</span>}
           </button>
-          {!recipe.deletedAt && (
+          {recipe.deletedAt ? (
+            <button type="button" className="btn ghost danger" onClick={() => setDeleting(true)}>
+              <Icon name="trash" size={18} />
+              {t('Elimina per sempre')}
+            </button>
+          ) : (
             <button
               type="button"
               className="btn ghost danger"
@@ -299,7 +308,7 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
                   <span className="box">{choice.chosen && <Icon name="check" size={16} />}</span>
                   <span className="shop-text">
                     {choice.line}
-                    {choice.already && <span className="muted small"> · {t('già in lista')}</span>}
+                    {(choice.already || choice.other) && <span className="muted small"> · {choice.already ? t('già in lista') : t("anche in un'altra ricetta")}</span>}
                   </span>
                 </button>
               </li>
@@ -312,10 +321,10 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
               disabled={!shopping.some((item) => item.chosen)}
               onClick={() => {
                 const lines = shopping.filter((item) => item.chosen).map((item) => item.line)
-                void store.addToShopping(lines, recipe.id).then((count) => {
+                once('shopping', () => store.addToShopping(lines, recipe.id).then((count) => {
                   setShopping(null)
                   toast({ text: count === 1 ? t('1 voce nella spesa') : t('{n} voci nella spesa', { n: count }) })
-                })
+                }))
               }}
             >
               <Icon name="bag" size={18} />
@@ -326,6 +335,22 @@ export function RecipeView({ store, state, id, onBack, onEdit, onOpen, toast }: 
             </button>
           </div>
         </Sheet>
+      )}
+
+      {deleting && (
+        <ConfirmDelete
+          title={t('Eliminare per sempre?')}
+          text={t('«{name}» e le sue versioni precedenti si cancellano da questo telefono. Non si può annullare.', { name: recipe.title || t('Ricetta senza titolo') })}
+          action={t('Elimina per sempre')}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            setDeleting(false)
+            void store.deleteForever([recipe.id]).then(() => {
+              toast({ text: t('Ricetta eliminata') })
+              onBack()
+            }, () => undefined)
+          }}
+        />
       )}
 
       {versions && (
@@ -377,6 +402,7 @@ export function shareLabels() {
   return {
     openWith: t('Apri il file con Chrome per leggere la ricetta.'),
     getRiccy: t('Scarica Riccy'),
+    category: categoryName,
     page: {
       lang: language(),
       ingredients: t('Ingredienti'),

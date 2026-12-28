@@ -1,4 +1,5 @@
 import type { CopyFile } from '../domain/backup'
+import { isPhotoData } from '../domain/photo'
 import type { Snapshot } from '../domain/types'
 import type { Platform } from '../platform/types'
 import type { AsyncStore } from './db'
@@ -42,25 +43,47 @@ export async function listFolderBackups(platform: Platform): Promise<string[]> {
   return (await platform.list(BACKUP_DIR)).filter((name) => BACKUP_NAME.test(name)).sort().reverse()
 }
 
-/** Scrive le foto che mancano e il backup di oggi. Un telefono senza ricette non scrive niente. */
-export async function writeFolderCopy(platform: Platform, photos: AsyncStore, snapshot: Snapshot, deviceId: string, now: Date): Promise<boolean> {
-  if (snapshot.recipes.length === 0) return false
+/**
+ * Scrive nella cartella le foto che mancano, una per una: se una non si scrive si passa alla
+ * successiva. `failed`: quante non si sono scritte, e si riprovano; `broken`: quelle che su questo telefono
+ * mancano o sono rovinate, e quindi nella cartella non ci sono.
+ */
+export async function writeFolderPhotos(platform: Platform, photos: AsyncStore, snapshot: Snapshot): Promise<{ failed: number; broken: string[] }> {
   const there = new Set(await platform.list(PHOTOS_DIR))
+  let failed = 0
+  const broken: string[] = []
   for (const name of usedPhotos(snapshot)) {
     if (there.has(name)) continue
-    const data = await photos.get(name)
-    if (data) await platform.writeBinary(`${PHOTOS_DIR}/${name}`, data)
+    try {
+      const data = await photos.get(name)
+      if (isPhotoData(data)) await platform.writeBinary(`${PHOTOS_DIR}/${name}`, data)
+      else broken.push(name)
+    } catch {
+      failed += 1
+    }
   }
+  return { failed, broken }
+}
+
+/** Scrive il backup di oggi, senza le foto. Un telefono senza ricette non scrive niente. */
+export async function writeFolderCopy(platform: Platform, snapshot: Snapshot, deviceId: string, now: Date, settings?: unknown): Promise<boolean> {
+  if (snapshot.recipes.length === 0) return false
   const tag = deviceTag(deviceId)
-  const contents = JSON.stringify({ format: 'riccy-copy', version: 1, exportedAt: now.toISOString(), snapshot, photos: {} })
+  const contents = JSON.stringify({ format: 'riccy-copy', version: 1, exportedAt: now.toISOString(), snapshot, photos: {}, settings })
   await platform.writeText(`${BACKUP_DIR}/riccy-${dayOf(now)}-${tag}.json`, contents)
-  const mine = (await listFolderBackups(platform)).filter((name) => name.endsWith(`-${tag}.json`))
-  for (const old of mine.slice(KEEP_BACKUPS)) await platform.remove(`${BACKUP_DIR}/${old}`)
+  // Il backup di oggi è scritto: se i più vecchi non si riescono a togliere, si riprova la prossima volta.
+  try {
+    const mine = (await listFolderBackups(platform)).filter((name) => name.endsWith(`-${tag}.json`))
+    for (const old of mine.slice(KEEP_BACKUPS)) await platform.remove(`${BACKUP_DIR}/${old}`)
+  } catch {
+    // Niente da fare qui.
+  }
   return true
 }
 
 /**
- * Pulizia di `photos/`. Si cancella solo una foto di questo telefono (quelle di altri non si toccano),
+ * Pulizia di `photos/`. Si cancella solo una foto di questo telefono (è ancora qui, oppure è già in `orphans`
+ * perché qui è stata cancellata; quelle di altri non si toccano),
  * che non usano né le ricette di qui né alcun backup della cartella, e che risulta inutile da almeno
  * ORPHAN_DAYS giorni (`orphans`: quando è stata vista così la prima volta). Se un backup non si legge
  * si lancia un errore e non si cancella niente. Torna il nuovo `orphans`.
@@ -84,8 +107,13 @@ export async function cleanFolderPhotos(
   const local = new Set(await photos.keys())
   const next: Record<string, string> = {}
   for (const name of await platform.list(PHOTOS_DIR)) {
-    if (!local.has(name) || keep.has(name)) continue
     const since = orphans[name]
+    if (!local.has(name) && !since) continue
+    if (keep.has(name)) {
+      // Serve ancora a un backup: se qui non c'è più ci si ricorda che era nostra, e i giorni ripartono.
+      if (!local.has(name)) next[name] = now.toISOString()
+      continue
+    }
     if (since && now.getTime() - Date.parse(since) >= ORPHAN_DAYS * 86_400_000) await platform.remove(`${PHOTOS_DIR}/${name}`)
     else next[name] = since ?? now.toISOString()
   }

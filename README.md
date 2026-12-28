@@ -24,7 +24,7 @@ no account and no ads.
   days it can remind you to export.
 - **Share on WhatsApp**: the recipe goes out as a web page. People without Riccy read it in the browser,
   people with Riccy save it with one tap.
-- **Nothing gets lost**: trash and previous versions of every recipe.
+- **You can go back**: a bin that keeps recipes for 30 days, and previous versions of every recipe.
 - **Easy to read for everyone**: five text sizes, the Atkinson Hyperlegible font, and Light, Dark, Teal,
   Dark teal and High contrast themes. In Italian and English.
 
@@ -37,11 +37,11 @@ tracking. Riccy uses the internet only when you import a recipe from a link.
 ## Download
 
 - **GitHub**: the signed APK is in the [Releases](https://github.com/Divergers/riccy/releases/latest).
-- **Obtainium**: [add Riccy](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy) to get updates straight from the GitHub releases.
+- **Obtainium**: [add Riccy](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy) and it tells you when a new version is out. Obtainium needs Android 8 or newer: on Android 7, download the APK from GitHub.
 
 Android 7 or newer. The SHA-256 fingerprint of the signing certificate is
 `c0b4fa108df7d8b7b0a88124802791c0a29809b8d60295e937815c375860d2fa`
-(check it with `apksigner verify --print-certs riccy-0.1.1.apk`).
+(check it with `apksigner verify --print-certs riccy-0.1.2.apk`).
 
 ## Problems and ideas
 

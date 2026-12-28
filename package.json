@@ -1,7 +1,7 @@
 {
   "name": "riccy",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "packageManager": "npm@11.6.2",
@@ -27,7 +27,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^8.7.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

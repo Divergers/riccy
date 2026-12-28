@@ -22,11 +22,14 @@ export async function compressPhoto(file: Blob, longSide = 1600, quality = 0.78)
   }
 }
 
+/** Il lato lungo delle miniature: nel riquadro piccolo dell'elenco e nella vista «Grandi». */
+export { BIG_THUMB, THUMB } from '../state/store'
+
 export function photoSrc(data: string): string {
   return `data:image/jpeg;base64,${data}`
 }
 
-/** Una foto già salvata (base64), rimpicciolita: per il link «Apri in Riccy», che deve restare corto. */
+/** Una foto già salvata (base64), rimpicciolita: per l'elenco e per il link «Apri in Riccy», che deve restare corto. */
 export async function shrinkPhoto(data: string, longSide = 480, quality = 0.72): Promise<string> {
   const raw = atob(data)
   const bytes = new Uint8Array(raw.length)

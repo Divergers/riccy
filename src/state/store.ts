@@ -1,56 +1,42 @@
-import { parseCopyFile, mergeCopy, planRestore, toCopyFile, type CopyFile, type RestorePlan } from '../domain/backup'
+import { isEmptyPhone, mergeCopy, parseCopyFile, planRestore, toCopyFile, type CopyFile, type RestorePlan } from '../domain/backup'
 import { packCopy, toBase64 } from '../domain/backupZip'
 import { freeCategoryColor, isCategoryColor } from '../domain/colors'
-import { emptySyncState, recordLocal, type SyncState } from '../domain/changelog'
+import { parseStoredDraft, type StoredDraft } from '../domain/draft'
 import { addVersion, parseHistory, type History, type Version } from '../domain/history'
 import { newId } from '../domain/id'
 import { stableStringify } from '../domain/json'
+import { isPhotoData } from '../domain/photo'
 import { readSharedText, recipeFromShare, shareCaption, shareFileName, SHARE_MIME, toShareFile, type ParsedShare, type ShareFile, type ShareLabels } from '../domain/share'
 import { buildSharePage, riccyIntentUrl, type PageLabels } from '../domain/sharePage'
 import { DOWNLOAD_URL } from '../version'
 import { newShoppingItems } from '../domain/shopping'
-import { normalizeSnapshot, PERSONAL, emptySnapshot, type Category, type Recipe, type Snapshot } from '../domain/types'
+import { isSnapshot, normalizeSnapshot, PERSONAL, emptySnapshot, type Category, type Recipe, type Snapshot } from '../domain/types'
+import { DAY, trashDeadline, UNUSED_DAYS, TRASH_DAYS } from '../domain/trash'
 import type { Platform } from '../platform/types'
-import type { AsyncStore } from '../storage/db'
-import { BACKUP_DIR, cleanFolderPhotos, dayOf, listFolderBackups, readCopyPhotos, usedPhotos, writeFolderCopy } from '../storage/folderCopy'
+import { MemoryStore, type AsyncStore } from '../storage/db'
+import { BACKUP_DIR, cleanFolderPhotos, dayOf, listFolderBackups, readCopyPhotos, usedPhotos, writeFolderCopy, writeFolderPhotos } from '../storage/folderCopy'
+import { cleanSettings, DEFAULT_SETTINGS, mergeSettings, type Settings } from './settings'
 
 /*
  * Lo stato dell'app e tutte le operazioni sui dati. Non sa niente di React: l'interfaccia si
  * iscrive con `subscribe` e legge `get()`.
  *
- * Ogni modifica passa da `commit`, che registra la versione nel registro (`changelog.ts`), salva in
- * IndexedDB e, se c'è una cartella scelta, aggiorna poco dopo la copia automatica.
+ * Ogni modifica passa da `commit`, che salva in IndexedDB e, se c'è una cartella scelta, aggiorna poco dopo la copia automatica. Se il salvataggio
+ * non riesce, lo stato torna a quello che è davvero su disco e `saveErrors` lo fa sapere a chi usa l'app.
  */
 
-export type Theme = 'auto' | 'light' | 'dark' | 'teal' | 'tealDark' | 'highContrast'
-export type TextSize = 'xsmall' | 'small' | 'normal' | 'large' | 'xlarge'
-export type Language = 'auto' | 'it' | 'en'
-export type ListView = 'rows' | 'photos' | 'big'
-/** Caratteri del testo: quello del telefono, Atkinson Hyperlegible (fatto per leggere bene), Literata (con le grazie). */
-export type FontChoice = 'system' | 'atkinson' | 'literata'
-
-export type Settings = {
-  /** Il tuo nome, se vuoi: compare nel titolo («Le ricette di …»). */
-  userName: string
-  font: FontChoice
-  reduceMotion: boolean
-  deviceName: string
-  theme: Theme
-  textSize: TextSize
-  language: Language
-  /** Ogni tanto Riccy propone di salvare un backup completo. */
-  backupReminder: boolean
-  sort: 'recent' | 'title'
-  /** Come si vede l'elenco delle ricette (e delle preferite): righe di testo, con foto, grandi. */
-  listView: ListView
-}
+export type { FontChoice, Language, ListView, Settings, TextSize, Theme } from './settings'
 
 export type SyncStatus = {
   folder: string | null
   busy: boolean
   /** Ultima copia riuscita, ISO. */
   lastOk: string | null
-  problem: 'write' | null
+  /** `write`: ricette non copiate. `photos`: ricette copiate, qualche foto no. */
+  /** 'write': cartella non scrivibile; 'photos': foto da riprovare; 'broken': foto che non si leggono più (`lost`). */
+  problem: 'write' | 'photos' | 'broken' | null
+  /** Le ricette la cui foto non è nella cartella perché su questo telefono non si legge più. */
+  lost: string[]
 }
 
 export type AppState = {
@@ -59,27 +45,23 @@ export type AppState = {
   history: History
   settings: Settings
   sync: SyncStatus
-  /** Foto già lette: nome → base64. */
-  photos: Record<string, string>
   /** Cresce quando arrivano foto dalla cartella: chi non le aveva trovate riprova. */
   photoVersion: number
+  /** Cresce a ogni salvataggio non riuscito: l'interfaccia mostra l'avviso. */
+  saveErrors: number
+  /** L'archivio non si apre: niente si mostra e niente si scrive finché non si riprova. */
+  loadFailed: boolean
+  /** Dati trovati rovinati e messi da parte. `seen`: l'avviso è già stato letto. */
+  damaged: { key: string; seen: boolean } | null
+  /** Da quando questo telefono svuota il cestino da solo (vedi `trashDeadline`). Vuoto finché non si sa. */
+  trashSince: string
 }
 
-const DEFAULT_SETTINGS: Settings = {
-  userName: '',
-  font: 'system',
-  reduceMotion: false,
-  deviceName: '',
-  // Alla prima apertura Riccy è in Ottanio, il tema della serie; «Automatico» resta tra le scelte.
-  theme: 'teal',
-  textSize: 'normal',
-  language: 'auto',
-  backupReminder: true,
-  sort: 'recent',
-  listView: 'photos',
-}
+/** Un salvataggio non riuscito, già segnalato con `saveErrors`. */
+export class SaveError extends Error {}
 
-const KEYS = { doc: 'doc', sync: 'sync', history: 'history', settings: 'settings', copied: 'folderCopy', cleanup: 'photoCleanup', exported: 'lastExport' } as const
+/** `device` si chiama ancora «sync» su disco: fino alla 0.1.1 lì c'era anche il registro della vecchia sincronizzazione. */
+const KEYS = { doc: 'doc', device: 'sync', history: 'history', settings: 'settings', copied: 'folderCopy', cleanup: 'photoCleanup', exported: 'lastExport', latePhotos: 'folderPhotosLate', draft: 'draft', damagedSeen: 'damagedSeen', tidy: 'tidy' } as const
 
 /**
  * Dopo una modifica si aspetta un po' prima di scrivere nella cartella: più modifiche di fila
@@ -87,8 +69,27 @@ const KEYS = { doc: 'doc', sync: 'sync', history: 'history', settings: 'settings
  */
 export const WRITE_DELAY = 20_000
 
+/** Il lato lungo delle miniature: nel riquadro piccolo dell'elenco e nella vista «Grandi». */
+export const THUMB = 320
+export const BIG_THUMB = 1280
+
+/** Quante foto intere si tengono in memoria: quella aperta e le ultime viste. */
+const KEEP_PHOTOS = 6
+
+/** Dove finiscono i dati rovinati: niente si butta. */
+const DAMAGED = 'doc.corrupt.'
+
 /** Ogni quanti giorni si propone di esportare, se nel frattempo le ricette sono cambiate. */
 export const REMINDER_DAYS = 7
+
+function isReadable(text: string | null): boolean {
+  if (!text) return true
+  try {
+    return Boolean(JSON.parse(text))
+  } catch {
+    return false
+  }
+}
 
 export class Store {
   private state: AppState = {
@@ -96,11 +97,28 @@ export class Store {
     snapshot: emptySnapshot(),
     history: {},
     settings: DEFAULT_SETTINGS,
-    sync: { folder: null, busy: false, lastOk: null, problem: null },
-    photos: {},
+    sync: { folder: null, busy: false, lastOk: null, problem: null, lost: [] },
     photoVersion: 0,
+    saveErrors: 0,
+    loadFailed: false,
+    damaged: null,
+    trashSince: '',
   }
-  private syncState: SyncState = emptySyncState('')
+  /** La sigla di questo telefono: dà il nome ai suoi backup nella cartella, quindi non deve cambiare. */
+  private device = ''
+  /** Quello che è davvero su disco: ci si torna quando un salvataggio non riesce. */
+  private stored: { snapshot: Snapshot; history: History } = { snapshot: this.state.snapshot, history: {} }
+  private commits = 0
+  /** Le impostazioni come sono scritte davvero: se una modifica non si salva si torna qui. */
+  private storedSettings: Settings = DEFAULT_SETTINGS
+  private draft: StoredDraft | null = null
+  /** Versioni o bozza ci sono ma non si leggono: non si sa quali foto usano, quindi non se ne cancella nessuna. */
+  private photosUnknown = false
+  /** Le ultime foto intere lette, e tutte le miniature: fuori dallo stato, così una foto non ridisegna l'app. */
+  private photos = new Map<string, string>()
+  private thumbs = new Map<string, string>()
+  private thumbJobs = new Map<string, Promise<string | null>>()
+  private thumbQueue: Promise<unknown> = Promise.resolve()
   private listeners = new Set<() => void>()
   private saving: Promise<void> = Promise.resolve()
   private syncTimer: ReturnType<typeof setTimeout> | null = null
@@ -112,6 +130,7 @@ export class Store {
     private readonly kv: AsyncStore,
     private readonly photoStore: AsyncStore,
     private readonly clock: () => Date = () => new Date(),
+    private readonly thumbStore: AsyncStore = new MemoryStore(),
   ) {}
 
   get(): AppState {
@@ -132,39 +151,71 @@ export class Store {
     return this.clock().toISOString()
   }
 
+  /** Apre l'archivio. Se non si riesce non si parte da vuoti: l'app lo dice e si può riprovare. */
   async load(): Promise<void> {
+    try {
+      await this.read()
+    } catch {
+      this.set({ loadFailed: true })
+    }
+  }
+
+  private async read(): Promise<void> {
     const now = this.nowIso()
-    const [doc, sync, history, settings] = await Promise.all([this.kv.get(KEYS.doc), this.kv.get(KEYS.sync), this.kv.get(KEYS.history), this.kv.get(KEYS.settings)])
+    const [doc, deviceText, history, settings] = await Promise.all([this.kv.get(KEYS.doc), this.kv.get(KEYS.device), this.kv.get(KEYS.history), this.kv.get(KEYS.settings)])
     let snapshot = emptySnapshot()
+    let device = ''
     if (doc) {
+      let value: unknown = null
       try {
-        snapshot = normalizeSnapshot(JSON.parse(doc), now)
+        value = JSON.parse(doc)
       } catch {
-        // Dati illeggibili: si tengono da parte e si riparte da vuoto (la cartella li può riportare).
-        await this.kv.set(`doc.corrupt.${now}`, doc)
+        value = null
+      }
+      if (isSnapshot(value)) snapshot = normalizeSnapshot(value, now)
+      else {
+        // Dati illeggibili: si tengono da parte, si riparte da vuoto e l'app lo dice.
+        // Il telefono prende anche una sigla nuova, così i backup buoni nella cartella, fatti con quella
+        // di prima, non vengono né riscritti né tolti. Le due cose si scrivono insieme: se la memoria è
+        // piena, riprovando non si torna alla sigla vecchia.
+        device = newId()
+        await this.kv.setAll([[`${DAMAGED}${now}`, doc], [KEYS.device, JSON.stringify({ deviceId: device })]])
+        await this.kv.remove(KEYS.doc)
       }
     }
-    let syncState: SyncState | null = null
-    if (sync) {
+    const damagedKey = (await this.kv.keys()).filter((key) => key.startsWith(DAMAGED)).sort().pop()
+    // Se qui ci sono di nuovo delle ricette, l'avviso non serve più: il file resta comunque in Backup.
+    const damaged = damagedKey ? { key: damagedKey, seen: snapshot.recipes.length > 0 || (await this.kv.get(KEYS.damagedSeen)) === damagedKey } : null
+    if (deviceText && !device) {
       try {
-        const parsed = JSON.parse(sync) as SyncState
-        if (parsed && typeof parsed.deviceId === 'string' && parsed.deviceId) syncState = parsed
+        const parsed = JSON.parse(deviceText) as { deviceId?: unknown } | null
+        if (typeof parsed?.deviceId === 'string') device = parsed.deviceId
       } catch {
-        syncState = null
+        device = ''
       }
     }
-    this.syncState = syncState ?? emptySyncState(newId())
+    const known = device !== ''
+    this.device = device || newId()
     let parsedSettings = DEFAULT_SETTINGS
     if (settings) {
       try {
-        parsedSettings = { ...DEFAULT_SETTINGS, ...(JSON.parse(settings) as Partial<Settings>) }
+        parsedSettings = cleanSettings(JSON.parse(settings))
       } catch {
         parsedSettings = DEFAULT_SETTINGS
       }
     }
     const folder = await this.platform.currentFolder().catch(() => null)
-    this.set({ ready: true, snapshot, history: parseHistory(history, now), settings: parsedSettings, sync: { ...this.state.sync, folder } })
-    if (!syncState) await this.persistSync()
+    const draftText = await this.kv.get(KEYS.draft)
+    this.draft = parseStoredDraft(draftText, now)
+    this.photosUnknown = Boolean(draftText && !this.draft) || !isReadable(history)
+    const slim = JSON.stringify({ deviceId: this.device })
+    if (!known) await this.kv.set(KEYS.device, slim)
+    // Il registro della vecchia sincronizzazione era una seconda copia di tutte le ricette: via. Se non riesce, alla prossima.
+    else if (deviceText !== slim) await this.kv.set(KEYS.device, slim).catch(() => undefined)
+    const versions = parseHistory(history, now)
+    this.stored = { snapshot, history: versions }
+    this.storedSettings = parsedSettings
+    this.set({ ready: true, loadFailed: false, snapshot, history: versions, settings: parsedSettings, damaged, sync: { ...this.state.sync, folder } })
   }
 
   // ---- Salvataggio ----
@@ -174,29 +225,81 @@ export class Store {
     return this.saving
   }
 
-  private persistSync(): Promise<void> {
-    const text = JSON.stringify(this.syncState)
-    return this.queue(() => this.kv.set(KEYS.sync, text))
-  }
-
+  /** Dati e versioni insieme: o si scrive tutto o niente. */
   private persistAll(): Promise<void> {
-    const doc = JSON.stringify(this.state.snapshot)
-    const sync = JSON.stringify(this.syncState)
-    const history = JSON.stringify(this.state.history)
+    const saved = { snapshot: this.state.snapshot, history: this.state.history }
+    const entries: [string, string][] = [
+      [KEYS.doc, JSON.stringify(saved.snapshot)],
+      [KEYS.history, JSON.stringify(saved.history)],
+    ]
     return this.queue(async () => {
-      await this.kv.set(KEYS.doc, doc)
-      await this.kv.set(KEYS.sync, sync)
-      await this.kv.set(KEYS.history, history)
+      await this.kv.setAll(entries)
+      this.stored = saved
     })
   }
 
-  /** Ogni modifica ai dati passa da qui. */
-  private commit(next: Snapshot, history = this.state.history): Promise<void> {
-    const before = this.state.snapshot
-    this.syncState = recordLocal(this.syncState, before, next, this.clock().getTime())
+  /**
+   * Ogni modifica ai dati passa da qui. Si vede subito e si scrive subito dopo; se la scrittura non
+   * riesce si torna a quello che è su disco, così niente sembra salvato quando non lo è. Se nel
+   * frattempo è partita un'altra modifica, che contiene anche questa, decide quella.
+   */
+  private async commit(change: Snapshot, history = this.state.history, quiet = false): Promise<void> {
+    // Una ricetta che c'è di nuovo (salvata, o tornata da un backup) non è più tra quelle cancellate.
+    const back = change.recipes.filter((item) => change.purged[item.id])
+    const next = back.length ? { ...change, purged: { ...change.purged } } : change
+    for (const { id } of back) delete next.purged[id]
     this.set({ snapshot: next, history })
+    const turn = ++this.commits
+    try {
+      await this.persistAll()
+    } catch {
+      if (turn === this.commits) {
+        this.set({ snapshot: this.stored.snapshot, history: this.stored.history })
+      }
+      throw quiet ? new SaveError('Pulizia non riuscita') : this.saveFailed()
+    }
     this.scheduleSync(WRITE_DELAY)
-    return this.persistAll()
+  }
+
+  /** Segnala un salvataggio non riuscito. L'errore serve a chi chiama, per non dire «fatto». */
+  private saveFailed(): SaveError {
+    this.set({ saveErrors: this.state.saveErrors + 1 })
+    return new SaveError('Salvataggio non riuscito')
+  }
+
+  // ---- Bozza ----
+
+  /** La ricetta che si stava scrivendo, se l'app si è chiusa prima di salvarla. */
+  savedDraft(): StoredDraft | null {
+    return this.draft
+  }
+
+  keepDraft(draft: StoredDraft): Promise<void> {
+    this.draft = draft
+    const text = JSON.stringify(draft)
+    // La bozza è una rete in più: se non si scrive, chi sta scrivendo non va interrotto.
+    return this.queue(() => this.kv.set(KEYS.draft, text)).catch(() => undefined)
+  }
+
+  dropDraft(): Promise<void> {
+    if (!this.draft) return Promise.resolve()
+    this.draft = null
+    return this.queue(() => this.kv.remove(KEYS.draft)).catch(() => undefined)
+  }
+
+  // ---- Dati rovinati ----
+
+  async damagedSeen(): Promise<void> {
+    const { damaged } = this.state
+    if (!damaged) return
+    this.set({ damaged: { ...damaged, seen: true } })
+    await this.kv.set(KEYS.damagedSeen, damaged.key).catch(() => undefined)
+  }
+
+  /** Salva in un file i dati rovinati, così come sono: chi sa farlo può provare a recuperarli. */
+  async saveDamaged(): Promise<boolean> {
+    const text = this.state.damaged && (await this.kv.get(this.state.damaged.key))
+    return text ? this.platform.saveFile(`riccy-dati-rovinati-${dayOf(this.clock())}.json`, text, 'application/json') : false
   }
 
   // ---- Ricette ----
@@ -211,7 +314,11 @@ export class Store {
     const position = list.findIndex((item) => item.id === recipe.id)
     const old = position >= 0 ? list[position] : null
     const saved: Recipe = { ...recipe, updatedAt: now, createdAt: old?.createdAt ?? recipe.createdAt ?? now }
-    if (old && stableStringify({ ...old, updatedAt: '' }) === stableStringify({ ...saved, updatedAt: '' })) return
+    if (old && stableStringify({ ...old, updatedAt: '' }) === stableStringify({ ...saved, updatedAt: '' })) {
+      // Niente di nuovo da scrivere, ma «salvata» si dice solo se è davvero su disco.
+      if (this.stored.snapshot !== this.state.snapshot) await this.commit(this.state.snapshot)
+      return
+    }
     const recipes = list.slice()
     if (position >= 0) recipes[position] = saved
     else recipes.unshift(saved)
@@ -227,7 +334,7 @@ export class Store {
 
   /**
    * Il cuore non è una modifica della ricetta: la data resta quella di prima, così l'ordine «Recenti»
-   * non cambia. La sincronizzazione lo porta lo stesso (usa i suoi timbri, non `updatedAt`).
+   * non cambia.
    */
   async toggleFavorite(id: string): Promise<void> {
     const recipe = this.recipe(id)
@@ -245,7 +352,26 @@ export class Store {
     return this.patchRecipe(id, { deletedAt: null })
   }
 
-  /** Riporta una versione precedente: diventa una modifica nuova, che arriva anche agli altri dispositivi. */
+  /** Dal cestino, per sempre: via anche le versioni precedenti. Le foto se ne vanno con la pulizia (`tidy`). */
+  async deleteForever(ids: string[]): Promise<void> {
+    const gone = new Set(ids.filter((id) => this.recipe(id)?.deletedAt))
+    if (gone.size) await this.commit(...this.without(gone))
+  }
+
+  private without(gone: ReadonlySet<string>): [Snapshot, History] {
+    const { snapshot, history } = this.state
+    const now = this.nowIso()
+    return [
+      {
+        ...snapshot,
+        recipes: snapshot.recipes.filter((item) => !gone.has(item.id)),
+        purged: { ...snapshot.purged, ...Object.fromEntries([...gone].map((id) => [id, now])) },
+      },
+      Object.fromEntries(Object.entries(history).filter(([id]) => !gone.has(id))),
+    ]
+  }
+
+  /** Riporta una versione precedente: diventa una modifica nuova. */
   restoreVersion(version: Version): Promise<void> {
     const current = this.recipe(version.recipe.id)
     return this.saveRecipe({ ...version.recipe, favorite: current?.favorite ?? version.recipe.favorite, deletedAt: null })
@@ -351,18 +477,68 @@ export class Store {
 
   async addPhoto(data: string): Promise<string> {
     const name = `${newId()}.jpg`
-    await this.photoStore.set(name, data)
-    this.set({ photos: { ...this.state.photos, [name]: data } })
+    await this.photoStore.set(name, data).catch(() => {
+      throw this.saveFailed()
+    })
+    this.keepPhoto(name, data)
     return name
   }
 
   /** Legge una foto (prima dalla memoria, poi da IndexedDB). Null se non è ancora arrivata. */
   async loadPhoto(name: string): Promise<string | null> {
-    const cached = this.state.photos[name]
-    if (cached) return cached
-    const data = await this.photoStore.get(name)
-    if (data) this.set({ photos: { ...this.state.photos, [name]: data } })
+    const data = this.photos.get(name) ?? (await this.photoStore.get(name))
+    if (data) this.keepPhoto(name, data)
     return data
+  }
+
+  private keepPhoto(name: string, data: string): void {
+    this.photos.delete(name)
+    this.photos.set(name, data)
+    for (const old of this.photos.keys()) {
+      if (this.photos.size <= KEEP_PHOTOS) break
+      this.photos.delete(old)
+    }
+  }
+
+  /**
+   * La foto, o la sua miniatura, se è già in memoria: compare subito. Aprendo una ricetta la foto intera
+   * non c'è ancora: intanto si mostra la miniatura dell'elenco, senza far lampeggiare il segnaposto.
+   */
+  photoInMemory(name: string, size?: number): string | null {
+    const thumb = (side: number) => this.thumbs.get(`${name}@${side}`)
+    return (size ? thumb(size) : this.photos.get(name) ?? thumb(BIG_THUMB) ?? thumb(THUMB)) ?? null
+  }
+
+  /**
+   * La miniatura per l'elenco (`size`: lato lungo in pixel). Si crea la prima volta con `shrink` e poi si
+   * rilegge. Una alla volta, per non bloccare lo schermo. Null se la foto manca o non si riesce a leggere.
+   */
+  loadThumb(name: string, size: number, shrink: (data: string, longSide: number) => Promise<string>): Promise<string | null> {
+    const key = `${name}@${size}`
+    const ready = this.thumbs.get(key)
+    if (ready) return Promise.resolve(ready)
+    const running = this.thumbJobs.get(key)
+    if (running) return running
+    const make = async () => {
+      const full = this.photos.get(name) ?? (await this.photoStore.get(name))
+      if (!full) return null
+      const small = await shrink(full, size)
+      // È solo una scorciatoia: se non si riesce a scrivere, si rifà la prossima volta.
+      void this.thumbStore.set(key, small).catch(() => undefined)
+      return small
+    }
+    const job = (async () => {
+      let data = await this.thumbStore.get(key).catch(() => null)
+      if (!data) {
+        const turn = this.thumbQueue.then(make, make)
+        this.thumbQueue = turn.catch(() => undefined)
+        data = await turn.catch(() => null)
+      }
+      if (data) this.thumbs.set(key, data)
+      return data
+    })().finally(() => this.thumbJobs.delete(key))
+    this.thumbJobs.set(key, job)
+    return job
   }
 
   // ---- Condivisione ----
@@ -372,14 +548,17 @@ export class Store {
    * Riccy», che porta la ricetta dentro il link: la foto grande sta nella pagina, nel link ne va una
    * piccola (circa 480 px). Senza, il bottone porta la ricetta senza foto.
    */
-  async shareRecipe(id: string, labels: ShareLabels & { page: PageLabels }, smallPhoto?: (data: string) => Promise<string | null>): Promise<void> {
+  async shareRecipe(id: string, labels: ShareLabels & { page: PageLabels; category?: (category: Category) => string }, smallPhoto?: (data: string) => Promise<string | null>): Promise<void> {
     const recipe = this.recipe(id)
     if (!recipe) return
-    const photo = recipe.photo ? await this.loadPhoto(recipe.photo) : null
+    const stored = recipe.photo ? await this.loadPhoto(recipe.photo) : null
+    const photo = isPhotoData(stored) ? stored : null
     const file = toShareFile(recipe, this.state.snapshot.categories, photo, this.nowIso())
+    const category = this.state.snapshot.categories.find((item) => item.id === recipe.categoryId)
     const linkPhoto = photo && smallPhoto ? await smallPhoto(photo).catch(() => null) : null
     const html = buildSharePage(file, {
       labels: labels.page,
+      category: category && labels.category ? labels.category(category) : undefined,
       downloadUrl: DOWNLOAD_URL,
       buttons: [{ label: labels.page.saveInRiccy, href: riccyIntentUrl(file, linkPhoto, DOWNLOAD_URL) }],
     })
@@ -402,17 +581,32 @@ export class Store {
 
   // ---- Backup ----
 
-  /** Un backup completo in un file, con le foto dentro: per tenerlo dove vuoi o portarlo su un altro telefono. */
-  async exportBackup(fileName: string): Promise<boolean> {
+  /**
+   * Un backup completo in un file, con le foto dentro: per tenerlo dove vuoi o portarlo su un altro
+   * telefono. Una foto che manca o è rovinata non lo ferma: `lost` dice di quali ricette, `lostVersions` di quali ricette
+   * manca la foto di una versione precedente.
+   */
+  async exportBackup(fileName: string): Promise<{ saved: boolean; lost: string[]; lostVersions: string[] }> {
+    const { snapshot, history, settings } = this.state
     const photos: Record<string, string> = {}
-    for (const name of usedPhotos(this.state.snapshot)) {
-      const data = await this.loadPhoto(name)
-      if (data) photos[name] = data
+    const add = async (name: string) => {
+      const data = this.photos.get(name) ?? (await this.photoStore.get(name).catch(() => null))
+      if (isPhotoData(data)) photos[name] = data
     }
-    const file = toCopyFile(this.state.snapshot, photos, this.nowIso())
+    for (const name of usedPhotos(snapshot)) await add(name)
+    // Anche le foto delle versioni precedenti, se sono diverse da quella di adesso.
+    for (const { recipe } of Object.values(history).flat()) if (recipe.photo && !photos[recipe.photo]) await add(recipe.photo)
+    const active = snapshot.recipes.filter((item) => !item.deletedAt)
+    const missing = (photo: string | null) => photo !== null && !photos[photo]
+    const lost = active.filter((item) => missing(item.photo)).map((item) => item.title)
+    const lostVersions = active
+      .filter((item) => (history[item.id] ?? []).some(({ recipe }) => recipe.photo !== item.photo && missing(recipe.photo)))
+      .map((item) => item.title)
+    const file = toCopyFile(snapshot, photos, this.nowIso(), { history, settings })
     const saved = await this.platform.saveFile(fileName, toBase64(packCopy(file)), 'application/zip', true)
-    if (saved) await this.markBackup(this.recipesFingerprint())
-    return saved
+    // Il file c'è: se non si riesce a segnare la data, il promemoria torna solo un po' prima.
+    if (saved) await this.markBackup(this.recipesFingerprint()).catch(() => undefined)
+    return { saved, lost, lostVersions }
   }
 
   /** Ricette e categorie: la lista della spesa da sola non vale un nuovo backup. */
@@ -474,30 +668,158 @@ export class Store {
   }
 
   private async keepBackupPhotos(file: CopyFile): Promise<void> {
-    for (const [name, data] of Object.entries(file.photos)) {
-      if (!(await this.photoStore.get(name))) await this.photoStore.set(name, data)
+    try {
+      for (const [name, data] of Object.entries(file.photos)) {
+        // Se quella di qui manca o è rovinata, vale quella del backup.
+        if (isPhotoData(await this.photoStore.get(name))) continue
+        await this.photoStore.set(name, data)
+        this.photos.delete(name)
+        // La miniatura era della foto di prima: si rifà.
+        await this.dropThumbs(name)
+      }
+    } catch {
+      throw this.saveFailed()
     }
+  }
+
+  /** Le versioni precedenti del backup, per le ricette che qui non ne hanno. */
+  private withBackupHistory(history: History, file: CopyFile, snapshot: Snapshot): History {
+    const out = { ...history }
+    for (const { id } of snapshot.recipes) {
+      const versions = file.history?.[id]
+      if (versions && !out[id]) out[id] = versions
+    }
+    return out
   }
 
   /** «Torna a questo backup»: tutto com'era quel giorno; quello che c'è in più va nel cestino. */
   async restoreBackup(file: CopyFile): Promise<RestorePlan> {
     await this.keepBackupPhotos(file)
     const now = this.nowIso()
+    const newPhone = isEmptyPhone(this.state.snapshot)
     const plan = planRestore(this.state.snapshot, file.snapshot, now)
-    let history = this.state.history
+    let history = this.withBackupHistory(this.state.history, file, plan.snapshot)
     for (const recipe of plan.replaced) history = addVersion(history, { recipe, at: now, reason: 'local' })
     await this.commit(plan.snapshot, history)
     this.set({ photoVersion: this.state.photoVersion + 1 })
+    if (newPhone && file.settings) await this.updateSettings(mergeSettings(this.state.settings, file.settings))
     return plan
   }
 
-  /** «Recupera da questo backup»: aggiunge solo quello che manca, il resto non si tocca. */
-  async recoverBackup(file: CopyFile): Promise<{ added: number; updated: number }> {
+  /**
+   * «Aggiungi quelle che mancano»: il resto non si tocca. Una ricetta aggiornata lascia la versione di
+   * adesso nelle «Versioni precedenti»; quelle che stanno nel cestino ci restano (`inTrash`) e
+   * quelle cancellate per sempre non tornano (`gone`).
+   */
+  async recoverBackup(file: CopyFile): Promise<{ added: number; updated: number; inTrash: number; gone: number }> {
     await this.keepBackupPhotos(file)
     const merged = mergeCopy(this.state.snapshot, file.snapshot)
-    if (merged.added > 0 || merged.updated > 0) await this.commit(merged.snapshot)
+    if (merged.added > 0 || merged.updated > 0) {
+      const now = this.nowIso()
+      let history = this.withBackupHistory(this.state.history, file, merged.snapshot)
+      for (const recipe of merged.replaced) history = addVersion(history, { recipe, at: now, reason: 'local' })
+      await this.commit(merged.snapshot, history)
+    }
     this.set({ photoVersion: this.state.photoVersion + 1 })
-    return { added: merged.added, updated: merged.updated }
+    return { added: merged.added, updated: merged.updated, inTrash: merged.inTrash, gone: merged.gone }
+  }
+
+  // ---- Pulizia ----
+
+  /** All'avvio: apre l'archivio, fa pulizia e aggiorna la copia nella cartella. */
+  async start(): Promise<void> {
+    await this.load()
+    // Se la pulizia non riesce non è un problema di chi usa l'app: si riprova al prossimo avvio.
+    if (this.state.ready) await this.tidy().catch(() => undefined)
+    await this.copyNow()
+  }
+
+  /**
+   * Cancella davvero quello che è scaduto (vedi `trash.ts`). Prima si scrive quando si è passati di qui; se
+   * non ci si riesce non si cancella niente. Se dall'ultima volta è passato troppo tempo, o l'orologio è
+   * tornato indietro, può essere sbagliata la data del telefono: i giorni ripartono tutti da oggi. Per lo
+   * stesso motivo una ricetta scaduta si cancella solo se risulta scaduta anche a un'altra apertura, almeno
+   * un giorno dopo: se la data era andata avanti per sbaglio, intanto è tornata giusta.
+   */
+  async tidy(): Promise<void> {
+    const now = this.clock()
+    const iso = now.toISOString()
+    let saved: { since?: string; seen?: string; photos?: Record<string, string>; expired?: Record<string, string>; kept?: { key: string; names: string[] } } = {}
+    try {
+      saved = JSON.parse((await this.kv.get(KEYS.tidy)) ?? '{}') ?? {}
+    } catch {
+      saved = {}
+    }
+    const gap = now.getTime() - Date.parse(saved.seen ?? '')
+    const steady = Date.parse(saved.since ?? '') <= now.getTime() && gap >= 0 && gap <= TRASH_DAYS * DAY
+    const since = steady ? saved.since! : iso
+    this.set({ trashSince: since })
+
+    const before = steady ? saved.photos ?? {} : {}
+    const photos: Record<string, string> = {}
+    const names = await this.photoStore.keys()
+    // Se le ricette si sono rovinate, le foto che c'erano in quel momento restano: servono se si recuperano.
+    const damage = this.state.damaged?.key
+    const kept = damage && saved.kept?.key !== damage ? { key: damage, names } : saved.kept
+    if (!this.photosUnknown) {
+      const used = this.photosInUse()
+      for (const name of kept?.names ?? []) used.add(name)
+      for (const name of names) if (!used.has(name)) photos[name] = before[name] ?? iso
+    }
+    const expired: Record<string, string> = {}
+    for (const { id } of this.expired(now, since)) expired[id] = (steady && saved.expired?.[id]) || iso
+    await this.kv.set(KEYS.tidy, JSON.stringify({ since, seen: iso, photos, expired, kept }))
+    if (!steady) return
+
+    // Mentre si scriveva può essere stata ripristinata o modificata: si cancella solo quello che è scaduto ancora adesso.
+    const again = this.expired(now, since).filter(({ id }) => expired[id] && now.getTime() - Date.parse(expired[id]) >= DAY)
+    await this.dropExpired(now, new Set(again.map(({ id }) => id)))
+    for (const [name, unused] of Object.entries(photos)) {
+      if (now.getTime() - Date.parse(unused) >= UNUSED_DAYS * DAY) await this.dropPhoto(name, unused)
+    }
+  }
+
+  /** Le ricette nel cestino che hanno finito i loro giorni. Con una bozza ancora aperta si decide prima quella. */
+  private expired(now: Date, since: string): Recipe[] {
+    return this.state.snapshot.recipes.filter((item) => {
+      const deadline = trashDeadline(item, since)
+      return deadline !== null && deadline <= now && this.draft?.id !== item.id
+    })
+  }
+
+  /** Le ricette scadute nel cestino e le voci tolte dalla spesa, in una scrittura sola. */
+  private async dropExpired(now: Date, expired: ReadonlySet<string>): Promise<void> {
+    const [snapshot, history] = this.without(expired)
+    const shopping = snapshot.shopping.filter((item) => !item.deletedAt || !(now.getTime() - Date.parse(item.deletedAt) >= UNUSED_DAYS * DAY))
+    if (expired.size || shopping.length < snapshot.shopping.length) await this.commit({ ...snapshot, shopping }, history, true)
+  }
+
+  /** Le foto che servono: ricette (anche nel cestino), versioni precedenti e bozza. */
+  private photosInUse(): Set<string> {
+    const used = usedPhotos(this.state.snapshot)
+    for (const { recipe } of Object.values(this.state.history).flat()) if (recipe.photo) used.add(recipe.photo)
+    for (const photo of [this.draft?.base.photo, this.draft?.draft.photo]) if (photo) used.add(photo)
+    return used
+  }
+
+  private async dropPhoto(name: string, unused: string): Promise<void> {
+    if (this.state.sync.folder) {
+      // La copia nella cartella si toglie da lì, con le sue regole: ma deve sapere che la foto era nostra.
+      const { day, orphans } = await this.folderCleanup()
+      await this.kv.set(KEYS.cleanup, JSON.stringify({ day, orphans: { ...orphans, [name]: orphans[name] ?? unused } }))
+    }
+    // Un ultimo controllo: intanto può essere tornata utile.
+    if (this.photosInUse().has(name)) return
+    await this.photoStore.remove(name)
+    this.photos.delete(name)
+    await this.dropThumbs(name)
+  }
+
+  private async dropThumbs(name: string): Promise<void> {
+    for (const size of [THUMB, BIG_THUMB]) {
+      this.thumbs.delete(`${name}@${size}`)
+      await this.thumbStore.remove(`${name}@${size}`).catch(() => undefined)
+    }
   }
 
   // ---- Impostazioni ----
@@ -506,7 +828,16 @@ export class Store {
     const settings = { ...this.state.settings, ...patch }
     this.set({ settings })
     const text = JSON.stringify(settings)
-    await this.queue(() => this.kv.set(KEYS.settings, text))
+    try {
+      await this.queue(async () => {
+        await this.kv.set(KEYS.settings, text)
+        this.storedSettings = settings
+      })
+    } catch {
+      // Se intanto è partita un'altra modifica, ci pensa quella: porta con sé anche questa.
+      if (this.state.settings === settings) this.set({ settings: this.storedSettings })
+      throw this.saveFailed()
+    }
   }
 
   // ---- Copia automatica nella cartella ----
@@ -515,14 +846,14 @@ export class Store {
     const folder = await this.platform.pickFolder()
     if (!folder) return
     await this.kv.set(KEYS.copied, '')
-    this.set({ sync: { folder, busy: false, lastOk: null, problem: null } })
+    this.set({ sync: { folder, busy: false, lastOk: null, problem: null, lost: [] } })
     await this.copyNow()
   }
 
   async forgetFolder(): Promise<void> {
     await this.platform.forgetFolder()
     await this.kv.set(KEYS.copied, '')
-    this.set({ sync: { folder: null, busy: false, lastOk: null, problem: null } })
+    this.set({ sync: { folder: null, busy: false, lastOk: null, problem: null, lost: [] } })
   }
 
   scheduleSync(delay: number): void {
@@ -533,17 +864,21 @@ export class Store {
     }, delay)
   }
 
+  private async folderCleanup(): Promise<{ day?: string; orphans: Record<string, string> }> {
+    try {
+      const saved = JSON.parse((await this.kv.get(KEYS.cleanup)) ?? '{}') as { day?: string; orphans?: Record<string, string> }
+      return { day: saved.day, orphans: saved.orphans ?? {} }
+    } catch {
+      return { orphans: {} }
+    }
+  }
+
   /** La pulizia delle foto nella cartella, al massimo una volta al giorno: legge tutti i backup. */
   private async cleanPhotosOncePerDay(): Promise<void> {
     const now = this.clock()
-    let saved: { day?: string; orphans?: Record<string, string> } = {}
-    try {
-      saved = JSON.parse((await this.kv.get(KEYS.cleanup)) ?? '{}')
-    } catch {
-      saved = {}
-    }
+    const saved = await this.folderCleanup()
     if (saved.day === dayOf(now)) return
-    const orphans = await cleanFolderPhotos(this.platform, this.photoStore, this.state.snapshot, saved.orphans ?? {}, now)
+    const orphans = await cleanFolderPhotos(this.platform, this.photoStore, this.state.snapshot, saved.orphans, now)
     await this.kv.set(KEYS.cleanup, JSON.stringify({ day: dayOf(now), orphans }))
   }
 
@@ -567,17 +902,29 @@ export class Store {
     if (!this.state.sync.folder) return
     const snapshot = this.state.snapshot
     // Se niente è cambiato dall'ultima copia non si scrive: ogni scrittura è un caricamento su Drive.
-    const data = JSON.stringify(snapshot)
-    if (data === (await this.kv.get(KEYS.copied))) return
+    // Le foto rimaste indietro si riprovano da sole, senza riscrivere anche le ricette.
+    // Anche le impostazioni stanno nella copia: se cambiano solo quelle, si copia uscendo dall'app.
+    const settings = this.state.settings
+    const data = JSON.stringify([snapshot, settings])
+    const changed = data !== (await this.kv.get(KEYS.copied))
+    const late = (await this.kv.get(KEYS.latePhotos)) === '1'
+    if (!changed && !late) {
+      if (this.state.sync.problem) this.set({ sync: { ...this.state.sync, problem: null, lost: [] } })
+      return
+    }
     this.set({ sync: { ...this.state.sync, busy: true } })
     try {
-      const written = await writeFolderCopy(this.platform, this.photoStore, snapshot, this.syncState.deviceId, this.clock())
-      if (written) {
-        await this.kv.set(KEYS.copied, data)
-        // La pulizia non deve far sembrare fallita una copia già scritta.
-        await this.cleanPhotosOncePerDay().catch(() => undefined)
-      }
-      this.set({ sync: { ...this.state.sync, busy: false, lastOk: written ? this.nowIso() : this.state.sync.lastOk, problem: null } })
+      // Prima le ricette: una foto che non si scrive non deve lasciarle senza copia.
+      const written = changed && (await writeFolderCopy(this.platform, snapshot, this.device, this.clock(), settings))
+      if (written) await this.kv.set(KEYS.copied, data).catch(() => undefined)
+      const { failed, broken } =
+        snapshot.recipes.length > 0 ? await writeFolderPhotos(this.platform, this.photoStore, snapshot).catch(() => ({ failed: 1, broken: [] as string[] })) : { failed: 0, broken: [] }
+      const lost = snapshot.recipes.filter((item) => !item.deletedAt && item.photo && broken.includes(item.photo)).map((item) => item.title)
+      // Anche una foto rovinata si ricontrolla: così l'avviso resta finché non è a posto.
+      await this.kv.set(KEYS.latePhotos, failed || lost.length ? '1' : '').catch(() => undefined)
+      // La pulizia non deve far sembrare fallita una copia già scritta.
+      if (written && !failed) await this.cleanPhotosOncePerDay().catch(() => undefined)
+      this.set({ sync: { ...this.state.sync, busy: false, lastOk: written || late ? this.nowIso() : this.state.sync.lastOk, problem: failed ? 'photos' : lost.length ? 'broken' : null, lost } })
     } catch {
       this.set({ sync: { ...this.state.sync, busy: false, problem: 'write' } })
     }
@@ -585,6 +932,6 @@ export class Store {
 
   /** Solo per i test e per «Informazioni». */
   deviceId(): string {
-    return this.syncState.deviceId
+    return this.device
   }
 }

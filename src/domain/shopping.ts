@@ -15,23 +15,42 @@ export function isPantryLine(line: string): boolean {
   return /\bq\.?\s?b\.?(?=\s|$|[,;)])|quanto basta|un pizzico|a piacere|to taste|as needed|\bpinch\b/i.test(line)
 }
 
-export type ShoppingChoice = { line: string; chosen: boolean; already: boolean }
+/**
+ * Le voci scritte a mano, separate da virgole o a capo. La virgola tra due cifre è un decimale:
+ * «1,5 l latte, pane» sono due voci, non tre.
+ */
+export function splitShopping(text: string): string[] {
+  // Senza «lookbehind»: un WebView vecchio non lo conosce, e l'app non partirebbe.
+  return text
+    .replace(/(\d),(?=\d)/g, '$1\u0000')
+    .split(/\r?\n|,/)
+    .map((line) => line.replace(/\u0000/g, ',').trim())
+    .filter(Boolean)
+}
+
+/** `already`: è già in lista per questa ricetta, o scritta a mano. `other`: c'è, ma serve a un'altra ricetta. */
+export type ShoppingChoice = { line: string; chosen: boolean; already: boolean; other: boolean }
 
 /** Le righe della ricetta che si possono comprare, con la scelta di partenza del pannello. */
 export function shoppingChoices(recipe: Recipe, list: ShoppingItem[]): ShoppingChoice[] {
-  const open = new Set(list.filter((item) => !item.deletedAt && !item.checked).map((item) => fold(item.text.trim())))
+  const open = list.filter((item) => !item.deletedAt && !item.checked)
+  const texts = (items: ShoppingItem[]) => new Set(items.map((item) => fold(item.text.trim())))
+  const mine = texts(open.filter((item) => item.recipeId === null || item.recipeId === recipe.id))
+  const others = texts(open)
   return recipe.ingredients
     .filter((line) => line.trim() && !isGroupLine(line))
     .map((line) => {
-      const already = open.has(fold(line.trim()))
-      return { line: line.trim(), chosen: !already && !isPantryLine(line), already }
+      const key = fold(line.trim())
+      const already = mine.has(key)
+      // Le 3 uova di un'altra ricetta non bastano anche per questa: si aggiungono, e lo si dice.
+      return { line: line.trim(), chosen: !already && !isPantryLine(line), already, other: !already && others.has(key) }
     })
 }
 
 export function newShoppingItems(lines: string[], recipe: Pick<Recipe, 'id' | 'title'> | null, list: ShoppingItem[], now: string): ShoppingItem[] {
   let order = list.reduce((max, item) => Math.max(max, item.order), 0)
   return lines
-    .map((line) => line.trim().slice(0, 500))
+    .map((line) => line.trim())
     .filter(Boolean)
     .map((text) => ({
       id: newId(),

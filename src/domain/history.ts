@@ -4,9 +4,8 @@ import { cleanRecipe, type Recipe } from './types'
 /*
  * Versioni precedenti di una ricetta, solo su questo dispositivo.
  *
- * Quando la sincronizzazione sostituisce una ricetta con una versione diversa scritta altrove,
- * oppure quando la si modifica qui, la versione di prima si tiene qui. Così, se due dispositivi
- * cambiano la stessa ricetta, quella che «perde» resta recuperabile invece di sparire.
+ * Quando una ricetta si modifica o un backup la sostituisce, la versione di prima si tiene qui.
+ * Quelle con `reason: 'sync'` vengono dalla vecchia sincronizzazione tra dispositivi, che non c'è più.
  */
 
 export type Version = {
@@ -14,7 +13,7 @@ export type Version = {
   recipe: Recipe
   /** Quando è stata sostituita. */
   at: string
-  /** `local` se modificata qui, `sync` se sostituita da un altro dispositivo. */
+  /** `local` se modificata qui, `sync` se sostituita da un altro dispositivo (vecchi dati). */
   reason: 'local' | 'sync'
   /** Nome del dispositivo che l'ha sostituita, se arrivata dalla sincronizzazione. */
   by?: string
@@ -35,9 +34,17 @@ export function addVersion(history: History, version: Version): History {
 export function parseHistory(text: string | null, now: string): History {
   if (!text) return {}
   try {
-    const value = JSON.parse(text) as Record<string, unknown>
+    return cleanHistory(JSON.parse(text), now)
+  } catch {
+    return {}
+  }
+}
+
+/** Le versioni lette da fuori (archivio o backup): quelle che non si capiscono si saltano. */
+export function cleanHistory(value: unknown, now: string): History {
+  try {
     const out: History = {}
-    for (const [id, list] of Object.entries(value ?? {})) {
+    for (const [id, list] of Object.entries((value ?? {}) as Record<string, unknown>)) {
       if (!Array.isArray(list)) continue
       const versions: Version[] = []
       for (const item of list.slice(0, MAX_VERSIONS)) {

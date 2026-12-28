@@ -1,0 +1,1 @@
+Safer data: automatic draft while you write, warnings when something is not saved, backups with previous versions and settings. Faster list that stays where you left it. More accurate import from websites. The bin now empties itself after 30 days and tells you when; after updating you get a full 30 days.

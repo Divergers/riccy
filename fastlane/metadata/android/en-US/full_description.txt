@@ -8,7 +8,7 @@ Riccy is your personal recipe book on your phone: simple, easy to read, no accou
 <li><b>While you cook</b>: tap an ingredient or a step to tick it off, and keep the screen on.</li>
 <li><b>Your backup</b>: export recipes and photos to a single zip file and import it on another phone. If you choose a folder, Riccy also saves a copy there.</li>
 <li><b>Share on WhatsApp</b>: the recipe goes out as a web page. People without Riccy read it in the browser, people with Riccy save it with one tap.</li>
-<li><b>Nothing gets lost</b>: trash, previous versions of every recipe and a reminder when it is time to back up.</li>
+<li><b>You can go back</b>: a bin that keeps recipes for 30 days, previous versions of every recipe and a reminder when it is time to back up.</li>
 </ul>
 
 <b>Easy to read for everyone</b>

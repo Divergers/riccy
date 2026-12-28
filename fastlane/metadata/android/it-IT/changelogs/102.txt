@@ -1,0 +1,1 @@
+Dati più al sicuro: bozza automatica mentre scrivi, avvisi quando qualcosa non si salva, backup con versioni precedenti e impostazioni. Elenco più veloce, che resta dov'era. Import dai siti più preciso. Il cestino ora si svuota da solo dopo 30 giorni e dice quando; chi aggiorna ha 30 giorni interi.

@@ -1,81 +1,41 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { fromDraft, toDraft, type Draft, type StoredDraft } from '../domain/draft'
 import { stableStringify } from '../domain/json'
-import { activeCategories, blankRecipe, parseMinutes, parseTags, splitLines } from '../domain/recipes'
+import { activeCategories, blankRecipe } from '../domain/recipes'
 import type { Recipe } from '../domain/types'
 import { categoryName, t } from '../i18n'
-import type { AppState, Store } from '../state/store'
+import { SaveError, type AppState, type Store } from '../state/store'
 import { Icon } from './icons'
 import { FileButton, Photo, Sheet, useBack, type Toast } from './kit'
 import { compressPhoto } from './photo'
 
-/** Il modulo lavora su testi: si converte in ricetta solo al salvataggio. */
-type Draft = {
-  title: string
-  description: string
-  ingredients: string
-  steps: string[]
-  prep: string
-  cook: string
-  servings: string
-  categoryId: string | null
-  tags: string
-  sourceUrl: string
-  photo: string | null
-}
+/** Si aspetta una pausa nella scrittura prima di mettere al sicuro la bozza. */
+const DRAFT_DELAY = 800
 
-function toDraft(recipe: Recipe): Draft {
-  return {
-    title: recipe.title,
-    description: recipe.description,
-    ingredients: recipe.ingredients.join('\n'),
-    steps: recipe.steps.length ? recipe.steps : [''],
-    prep: recipe.prepMinutes == null ? '' : String(recipe.prepMinutes),
-    cook: recipe.cookMinutes == null ? '' : String(recipe.cookMinutes),
-    servings: recipe.servings,
-    categoryId: recipe.categoryId,
-    tags: recipe.tags.join(', '),
-    sourceUrl: recipe.sourceUrl,
-    photo: recipe.photo,
-  }
-}
-
-function fromDraft(base: Recipe, draft: Draft): Recipe {
-  const url = draft.sourceUrl.trim()
-  return {
-    ...base,
-    title: draft.title.trim(),
-    description: draft.description.trim(),
-    ingredients: splitLines(draft.ingredients),
-    steps: draft.steps.map((step) => step.trim()).filter(Boolean),
-    prepMinutes: parseMinutes(draft.prep),
-    cookMinutes: parseMinutes(draft.cook),
-    servings: draft.servings.trim(),
-    categoryId: draft.categoryId,
-    tags: parseTags(draft.tags),
-    sourceUrl: url && !/^https?:\/\//i.test(url) ? `https://${url}` : url,
-    photo: draft.photo,
-  }
-}
-
-export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }: {
+export function RecipeEditor({ store, state, id, preset, resume, notice, writing, onDone, toast }: {
   store: Store
   state: AppState
   /** null: ricetta nuova. */
   id: string | null
   /** Ricetta nuova già riempita (importata dal web): da controllare e salvare. */
   preset?: Recipe
+  /** Una bozza rimasta a metà, da riprendere. */
+  resume?: StoredDraft
   /** Avviso in cima, per esempio dopo un'importazione. */
   notice?: string
+  /** Vero finché c'è qualcosa di scritto e non salvato: quello che arriva da fuori aspetta. */
+  writing: RefObject<boolean>
   onDone: (savedId: string | null) => void
   toast: (toast: Toast) => void
 }) {
-  const base = useMemo(() => (id ? store.recipe(id) : undefined) ?? preset ?? blankRecipe(new Date().toISOString()), [store, id, preset])
-  const [draft, setDraft] = useState<Draft>(() => toDraft(base))
-  // Una ricetta importata non è ancora salvata: uscire chiede sempre conferma.
-  const [initial] = useState(() => (preset && !id ? '' : stableStringify(toDraft(base))))
+  const base = useMemo(() => (id ? store.recipe(id) : undefined) ?? resume?.base ?? preset ?? blankRecipe(new Date().toISOString()), [store, id, preset, resume])
+  const [draft, setDraft] = useState<Draft>(() => resume?.draft ?? toDraft(base))
+  // Una ricetta importata, o una bozza ripresa, non è ancora salvata: uscire chiede sempre conferma.
+  const [initial] = useState(() => (resume || (preset && !id) ? '' : stableStringify(toDraft(base))))
   const [asking, setAsking] = useState(false)
   const [newCategory, setNewCategory] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const categories = activeCategories(state.snapshot.categories)
   const changed = stableStringify(draft) !== initial
@@ -84,7 +44,44 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
     setDraft((current) => ({ ...current, ...patch }))
   }
 
+  /*
+   * La bozza si mette al sicuro mentre si scrive, quando si esce dall'app e quando l'editor si chiude
+   * senza che la persona abbia deciso. Salvando o scegliendo «Non salvare» si toglie.
+   */
+  const decided = useRef(false)
+  const keep = useRef(() => undefined as void)
+  keep.current = () => {
+    if (changed && !decided.current) void store.keepDraft({ id, base, draft })
+  }
+  useEffect(() => {
+    writing.current = changed
+    if (!changed) {
+      void store.dropDraft()
+      return
+    }
+    const timer = setTimeout(() => keep.current(), DRAFT_DELAY)
+    return () => clearTimeout(timer)
+  }, [changed, draft, store, writing])
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') keep.current()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      keep.current()
+      writing.current = false
+    }
+  }, [writing])
+  const finish = (saved: string | null) => {
+    decided.current = true
+    void store.dropDraft()
+    onDone(saved)
+  }
+
   const save = async () => {
+    // Un secondo tocco mentre si salva non deve chiudere l'editor prima di sapere com'è andata.
+    if (saving) return
     if (!draft.title.trim()) {
       setError(t('Scrivi almeno il titolo.'))
       setAsking(false)
@@ -92,13 +89,21 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
       titleRef.current?.focus()
       return
     }
-    await store.saveRecipe(fromDraft(base, draft))
+    setSaving(true)
+    try {
+      await store.saveRecipe(fromDraft(base, draft))
+    } catch {
+      // L'avviso lo mostra l'app; qui resta tutto quello che è stato scritto.
+      setSaving(false)
+      setAsking(false)
+      return
+    }
     toast({ text: t('Ricetta salvata') })
-    onDone(base.id)
+    finish(base.id)
   }
   const leave = () => {
     if (changed) setAsking(true)
-    else onDone(null)
+    else finish(null)
   }
   useBack(leave)
 
@@ -135,7 +140,10 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
                 void compressPhoto(file)
                   .then((data) => store.addPhoto(data))
                   .then((name) => set({ photo: name }))
-                  .catch(() => setError(t('Foto non letta. Prova con un\'altra.')))
+                  .catch((reason) => {
+                    // Se è il salvataggio a non riuscire, l'avviso lo mostra l'app.
+                    if (!(reason instanceof SaveError)) setError(t('Foto non letta. Prova con un\'altra.'))
+                  })
               }}
             >
               <Icon name="camera" size={18} />
@@ -157,12 +165,12 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
 
         <div className="field">
           <span className="label">{t('Categoria')}</span>
-          <div className="chips wrap">
-            <button type="button" className={`chip${draft.categoryId === null ? ' on' : ''}`} onClick={() => set({ categoryId: null })}>
+          <div className="chips wrap" role="group" aria-label={t('Categoria')}>
+            <button type="button" aria-pressed={draft.categoryId === null} className={`chip${draft.categoryId === null ? ' on' : ''}`} onClick={() => set({ categoryId: null })}>
               {t('Nessuna')}
             </button>
             {categories.map((item) => (
-              <button key={item.id} type="button" className={`chip${draft.categoryId === item.id ? ' on' : ''}`} onClick={() => set({ categoryId: item.id })}>
+              <button key={item.id} type="button" aria-pressed={draft.categoryId === item.id} className={`chip${draft.categoryId === item.id ? ' on' : ''}`} onClick={() => set({ categoryId: item.id })}>
                 {categoryName(item)}
               </button>
             ))}
@@ -194,7 +202,7 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
 
         <label className="field">
           <span className="label">{t('Ingredienti')}</span>
-          <textarea rows={7} value={draft.ingredients} placeholder={'200 g farina\n3 uova\nPer la crema:\n500 ml latte'} onChange={(event) => set({ ingredients: event.target.value })} />
+          <textarea rows={7} value={draft.ingredients} placeholder={t('200 g farina\n3 uova\nPer la crema:\n500 ml latte')} onChange={(event) => set({ ingredients: event.target.value })} />
           <span className="help">{t('Una riga per ingrediente. Una riga che finisce con «:» fa da titolo di gruppo, per esempio «Per la crema:».')}</span>
         </label>
 
@@ -250,7 +258,7 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
             <button type="button" className="btn primary wide" onClick={() => void save()}>
               {t('Salva')}
             </button>
-            <button type="button" className="btn ghost wide" onClick={() => onDone(null)}>
+            <button type="button" className="btn ghost wide" onClick={() => finish(null)}>
               {t('Non salvare')}
             </button>
             <button type="button" className="btn ghost wide" onClick={() => setAsking(false)}>
@@ -269,7 +277,7 @@ export function RecipeEditor({ store, state, id, preset, notice, onDone, toast }
               void store.addCategory(newCategory).then((category) => {
                 if (category) set({ categoryId: category.id })
                 setNewCategory(null)
-              })
+              }, () => undefined)
             }}
           >
             <input autoFocus value={newCategory} aria-label={t('Nome della categoria')} placeholder={t('Nome della categoria')} onChange={(event) => setNewCategory(event.target.value)} />

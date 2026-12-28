@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { activeCategories, filterRecipes, formatMinutes, totalMinutes } from '../domain/recipes'
 import { firstUrl } from '../domain/webImport'
 import { categoryColor } from '../domain/colors'
@@ -6,6 +6,10 @@ import { categoryName, t } from '../i18n'
 import type { AppState, ListView, Store } from '../state/store'
 import { Icon } from './icons'
 import { Photo, Sheet } from './kit'
+import { BIG_THUMB, THUMB } from './photo'
+
+/** Cosa si stava guardando nell'elenco: si ritrova tornando indietro da una ricetta. */
+export type ListMemory = { query: string; categoryId: string | null }
 
 /** I tre modi di vedere l'elenco, con il disegnino che li fa riconoscere nel pannello. */
 export const LIST_VIEWS: { value: ListView; label: string; hint: string }[] = [
@@ -68,16 +72,20 @@ function FitTitle({ text }: { text: string }) {
 /** Il tempo come 00:00, tutti della stessa lunghezza. */
 const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 
-export function RecipeList({ store, state, favorites, onOpen, onImportUrl }: {
+export function RecipeList({ store, state, favorites, memory, onOpen, onImportUrl }: {
   store: Store
   state: AppState
   favorites: boolean
+  memory: ListMemory
   onOpen: (id: string) => void
   /** Nella casella è stato incollato un link: si importa la ricetta di quella pagina. */
   onImportUrl: (url: string) => void
 }) {
-  const [query, setQuery] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [query, setQuery] = useState(memory.query)
+  const [chosenId, setCategoryId] = useState<string | null>(memory.categoryId)
+  useEffect(() => {
+    Object.assign(memory, { query, categoryId: chosenId })
+  }, [memory, query, chosenId])
   /** Il menu delle categorie, sotto la ricerca: si apre e si chiude toccando il nome della categoria. */
   const [menu, setMenu] = useState(false)
   /** Il pannello per scegliere come vedere l'elenco. */
@@ -85,8 +93,13 @@ export function RecipeList({ store, state, favorites, onOpen, onImportUrl }: {
   const view = state.settings.listView
   const categories = useMemo(() => activeCategories(state.snapshot.categories), [state.snapshot.categories])
   const byId = useMemo(() => new Map(categories.map((item) => [item.id, item])), [categories])
+  // Solo le categorie che hanno almeno una ricetta: niente filtri che portano al vuoto.
+  const used = new Set(state.snapshot.recipes.filter((item) => !item.deletedAt && (!favorites || item.favorite)).map((item) => item.categoryId))
+  // Se l'ultima ricetta della categoria scelta è stata tolta o spostata, si torna a vedere tutto.
+  const categoryId = chosenId && used.has(chosenId) && byId.has(chosenId) ? chosenId : null
   const recipes = useMemo(
-    () => filterRecipes(state.snapshot.recipes, state.snapshot.categories, { query, favorites, categoryId }, state.settings.sort),
+    // Si cerca con il nome che si vede: in inglese «desserts», non «dolci».
+    () => filterRecipes(state.snapshot.recipes, state.snapshot.categories.map((item) => ({ ...item, name: categoryName(item) })), { query, favorites, categoryId }, state.settings.sort),
     [state.snapshot, query, favorites, categoryId, state.settings.sort],
   )
   const total = state.snapshot.recipes.filter((item) => !item.deletedAt).length
@@ -100,8 +113,6 @@ export function RecipeList({ store, state, favorites, onOpen, onImportUrl }: {
         ? `${recipeWord} · ${favoriteCount === 1 ? t('1 preferita') : t('{n} preferite', { n: favoriteCount })}`
         : recipeWord
   const link = firstUrl(query)
-  // Solo le categorie che hanno almeno una ricetta: niente filtri che portano al vuoto.
-  const used = new Set(state.snapshot.recipes.filter((item) => !item.deletedAt && (!favorites || item.favorite)).map((item) => item.categoryId))
   const shownCategories = categories.filter((item) => used.has(item.id))
   const currentCategory = categoryId ? byId.get(categoryId) : undefined
 
@@ -257,7 +268,7 @@ export function RecipeList({ store, state, favorites, onOpen, onImportUrl }: {
                 return (
                   <li key={recipe.id}>
                     <button type="button" className="big-card" onClick={() => onOpen(recipe.id)}>
-                      <Photo store={store} name={recipe.photo} className="big-photo" version={state.photoVersion} title={recipe.title} color={categoryColor(category)} />
+                      <Photo store={store} name={recipe.photo} className="big-photo" size={BIG_THUMB} version={state.photoVersion} title={recipe.title} color={categoryColor(category)} />
                       <span className="card-text">
                         <span className="card-title">{title}</span>
                         <span className="card-line">
@@ -282,7 +293,7 @@ export function RecipeList({ store, state, favorites, onOpen, onImportUrl }: {
               return (
                 <li key={recipe.id}>
                   <button type="button" className="card" onClick={() => onOpen(recipe.id)}>
-                    <Photo store={store} name={recipe.photo} className="thumb" version={state.photoVersion} title={recipe.title} color={categoryColor(category)} />
+                    <Photo store={store} name={recipe.photo} className="thumb" size={THUMB} version={state.photoVersion} title={recipe.title} color={categoryColor(category)} />
                     <span className="card-text">
                       <span className="card-title">{title}</span>
                       {meta && <span className="card-meta">{meta}</span>}

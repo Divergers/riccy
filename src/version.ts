@@ -1,5 +1,5 @@
-/** Versione mostrata in app. Su Android: versionName "0.1.1" (versionCode 101). */
-export const VERSION = '0.1.1'
+/** Versione mostrata in app. Su Android: versionName "0.1.2" (versionCode 102). */
+export const VERSION = '0.1.2'
 
 /**
  * Dove si scarica Riccy: ci porta il bottone «Apri in Riccy» delle ricette mandate a chi non ha

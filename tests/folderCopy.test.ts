@@ -41,7 +41,7 @@ describe('copia automatica nella cartella', () => {
     const folder = new MemoryPlatform()
     folder.files.set('backup/riccy-2026-11-01-altro.json', '{}')
     const snapshot = { ...emptySnapshot(), recipes: [{ ...blankRecipe(NOW), title: 'Riso' }] }
-    for (let day = 1; day <= KEEP_BACKUPS + 2; day++) await writeFolderCopy(folder, new MemoryStore(), snapshot, 'mio', new Date(2026, 11, day))
+    for (let day = 1; day <= KEEP_BACKUPS + 2; day++) await writeFolderCopy(folder, snapshot, 'mio', new Date(2026, 11, day))
     expect(backups(folder)).toHaveLength(KEEP_BACKUPS + 1)
     expect(folder.files.has('backup/riccy-2026-11-01-altro.json')).toBe(true)
   })

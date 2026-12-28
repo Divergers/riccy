@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatMinutes, isGroupLine } from '../domain/recipes'
 import type { ShareFile } from '../domain/share'
-import { t } from '../i18n'
+import { sharedCategoryName, t } from '../i18n'
 import type { Store } from '../state/store'
 import { Icon } from './icons'
 import { useBack } from './kit'
@@ -48,7 +48,7 @@ export function Received({ store, file, onSaved, onDiscard }: { store: Store; fi
       {photo && <img className="cover" src={photoSrc(photo)} alt="" />}
 
       <div className="recipe-body">
-        {recipe.category && <p className="eyebrow">{recipe.category}</p>}
+        {recipe.category && <p className="eyebrow">{sharedCategoryName(recipe.category)}</p>}
         <h1 className="recipe-title">{recipe.title || t('Ricetta senza titolo')}</h1>
 
         {(recipe.servings || recipe.prepMinutes || recipe.cookMinutes) && (

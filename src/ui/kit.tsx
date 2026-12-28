@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Store } from '../state/store'
 import { t } from '../i18n'
 import { Icon } from './icons'
-import { photoSrc } from './photo'
+import { photoSrc, shrinkPhoto } from './photo'
 
 /* Pezzi comuni: pannello dal basso, chip, foto, conferme. Niente controlli nativi del sistema. */
 
@@ -17,6 +17,21 @@ export function handleBack(): boolean {
   if (!top) return false
   top.current()
   return true
+}
+
+/**
+ * Un'azione che crea qualcosa parte una volta sola: un secondo tocco ravvicinato si ignora, anche se
+ * nel frattempo la schermata è cambiata e il dito finisce sullo stesso pulsante di quella nuova.
+ */
+const REST = 600
+const resting = new Set<string>()
+
+export function once(key: string, job: () => Promise<unknown>): void {
+  if (resting.has(key)) return
+  resting.add(key)
+  const done = () => void setTimeout(() => resting.delete(key), REST)
+  // L'errore di un salvataggio lo dice già l'app.
+  void job().then(done, done)
 }
 
 export function useBack(handler: () => void): void {
@@ -93,6 +108,23 @@ export function Sheet({ title, onClose, children }: { title?: string; onClose: (
   )
 }
 
+/** Prima di cancellare per sempre: cosa si perde, scritto chiaro. */
+export function ConfirmDelete({ title, text, action, onConfirm, onClose }: { title: string; text: string; action: string; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <p className="sheet-text">{text}</p>
+      <div className="sheet-actions">
+        <button type="button" className="btn danger wide" onClick={onConfirm}>
+          {action}
+        </button>
+        <button type="button" className="btn ghost wide" onClick={onClose}>
+          {t('Annulla')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
 /** Scelta fra poche voci, tutte su una riga. */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void; label: string }) {
   return (
@@ -143,37 +175,47 @@ function tileColor(seed: string): string {
   return TILE_COLORS[Math.abs(hash) % TILE_COLORS.length]
 }
 
-export function Photo({ store, name, className, version, title, color }: { store: Store; name: string | null; className: string; version: number; title?: string; color?: string }) {
-  const [data, setData] = useState<string | null>(name ? store.get().photos[name] ?? null : null)
+/** `size`: basta una miniatura con questo lato lungo. Si carica solo quando sta per entrare nello schermo. */
+export function Photo({ store, name, className, version, title, color, size }: { store: Store; name: string | null; className: string; version: number; title?: string; color?: string; size?: number }) {
+  const [data, setData] = useState<string | null>(name ? store.photoInMemory(name, size) : null)
+  const [near, setNear] = useState(!size || data !== null)
+  const empty = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (near || !empty.current) return
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setNear(true), { rootMargin: '600px 0px' })
+    observer.observe(empty.current)
+    return () => observer.disconnect()
+  }, [near])
   useEffect(() => {
     let alive = true
     if (!name) {
       setData(null)
       return
     }
-    void store.loadPhoto(name).then((value) => {
+    if (!near) return
+    void (size ? store.loadThumb(name, size, shrinkPhoto) : store.loadPhoto(name)).then((value) => {
       if (alive) setData(value)
-    })
+    }, () => undefined)
     return () => {
       alive = false
     }
-  }, [store, name, version])
+  }, [store, name, version, size, near])
   if ((!name || !data) && title !== undefined) {
     const letter = title.trim().charAt(0).toUpperCase() || '?'
     return (
-      <div className={`${className} tile`} style={{ background: color ?? tileColor(title.trim().toLowerCase()) }} aria-hidden="true">
+      <div ref={empty} className={`${className} tile`} style={{ background: color ?? tileColor(title.trim().toLowerCase()) }} aria-hidden="true">
         {letter}
       </div>
     )
   }
   if (!name || !data) {
     return (
-      <div className={`${className} photo-empty`} aria-hidden="true">
+      <div ref={empty} className={`${className} photo-empty`} aria-hidden="true">
         <Icon name="pot" size={className.includes('cover') ? 48 : 26} />
       </div>
     )
   }
-  return <img className={className} src={photoSrc(data)} alt="" />
+  return <img className={className} src={photoSrc(data)} alt="" decoding={size ? 'async' : 'auto'} />
 }
 
 /**
@@ -196,20 +238,21 @@ export function HatMark({ className }: { className?: string }) {
   )
 }
 
-export type Toast = { text: string; undo?: () => void }
+/** `warn`: qualcosa non è andato. Resta di più, e chi usa la lettura dello schermo lo sente subito. */
+export type Toast = { text: string; undo?: () => void; warn?: boolean }
 
 export function ToastBar({ toast, onDone }: { toast: Toast | null; onDone: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     if (!toast) return
-    timer.current = setTimeout(onDone, toast.undo ? 6000 : 2500)
+    timer.current = setTimeout(onDone, toast.warn ? 8000 : toast.undo ? 6000 : 2500)
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
   }, [toast, onDone])
   if (!toast) return null
   return (
-    <div className="toast" role="status">
+    <div className="toast" role={toast.warn ? 'alert' : 'status'}>
       <span>{toast.text}</span>
       {toast.undo && (
         <button
@@ -220,7 +263,7 @@ export function ToastBar({ toast, onDone }: { toast: Toast | null; onDone: () =>
             onDone()
           }}
         >
-          {t('Annulla')}
+          {t('Annulla|azione')}
         </button>
       )}
     </div>

@@ -1,15 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CopyFile, RestorePlan } from '../domain/backup'
 import { copyText } from '../domain/backupZip'
 import { CATEGORY_COLORS, categoryColor, categoryColorId } from '../domain/colors'
 import { activeCategories } from '../domain/recipes'
-import { categoryName, deviceLanguage, language, t } from '../i18n'
-import type { AppState, FontChoice, Language, Store, TextSize, Theme } from '../state/store'
+import { trashDeadline } from '../domain/trash'
+import { categoryName, dayName, deviceLanguage, language, t } from '../i18n'
+import { SaveError, type AppState, type FontChoice, type Language, type Store, type TextSize, type Theme } from '../state/store'
 import { DONATE_URL, ISSUES_URL, SOURCE_URL, SPONSOR_URL, VERSION } from '../version'
 import { BrandLogo } from './brands'
 import { Icon } from './icons'
 import { dayOf } from '../storage/folderCopy'
-import { Busy, FileButton, paint, Photo, Sheet, type Toast } from './kit'
+import { Busy, ConfirmDelete, FileButton, paint, Photo, Sheet, type Toast } from './kit'
+import { THUMB } from './photo'
 import { LIST_VIEWS, ViewPreview } from './RecipeList'
 
 /*
@@ -56,6 +58,8 @@ const LANGUAGES: { value: Exclude<Language, 'auto'>; name: string; code: string 
 function copyLine(state: AppState): string {
   const copy = state.sync
   if (copy.busy) return t('Salvataggio della copia…')
+  if (copy.problem === 'photos') return t('Le ricette sono copiate, qualche foto ancora no. Riccy ci riprova da solo.')
+  if (copy.problem === 'broken') return t('Le ricette sono copiate, ma senza la foto di {names}: non si legge più. Puoi sceglierla di nuovo.', { names: titlesOf(copy.lost) })
   if (copy.problem) return t('Impossibile scrivere nella cartella adesso. Qui è tutto salvato.')
   if (!copy.lastOk) return t('La copia si aggiorna a ogni modifica.')
   const time = new Date(copy.lastOk).toLocaleTimeString(language() === 'en' ? 'en-GB' : 'it-IT', { hour: '2-digit', minute: '2-digit' })
@@ -70,10 +74,29 @@ function backupDay(name: string): string {
   return date.toLocaleDateString(language() === 'en' ? 'en-GB' : 'it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+/** L'esito di «Esporta»: se qualche foto è rimasta fuori, dice di quali ricette. */
+export function backupToast({ lost, lostVersions }: { lost: string[]; lostVersions: string[] }): Toast {
+  if (lost.length > 0) return { text: t('Backup salvato, ma senza la foto di {names}: non si legge più.', { names: titlesOf(lost) }), warn: true }
+  if (lostVersions.length > 0) return { text: t('Backup salvato, ma senza la foto di una versione precedente di {names}: non si legge più.', { names: titlesOf(lostVersions) }), warn: true }
+  return { text: t('Backup salvato') }
+}
+
+/** Al massimo tre titoli: «Riso», «Torta», «Pane»… */
+function titlesOf(titles: string[]): string {
+  const names = titles.slice(0, 3).map((title) => `«${title || t('Ricetta senza titolo')}»`).join(', ')
+  return titles.length > 3 ? `${names}…` : names
+}
+
 /** Una sezione: riga chiusa con icona, nome e valore; il corpo si apre con un tocco. */
-function Fold({ icon, title, value, warn, children, onOpen }: { icon: string; title: string; value?: string; warn?: boolean; children: ReactNode; onOpen?: () => void }) {
+function Fold({ icon, title, value, warn, children, onOpen, startOpen }: { icon: string; title: string; value?: string; warn?: boolean; children: ReactNode; onOpen?: () => void; startOpen?: boolean }) {
+  const box = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!startOpen || !box.current) return
+    box.current.open = true
+    box.current.scrollIntoView({ block: 'start' })
+  }, [startOpen])
   return (
-    <details className="fold" onToggle={(event) => (event.currentTarget.open ? onOpen?.() : undefined)}>
+    <details ref={box} className="fold" onToggle={(event) => (event.currentTarget.open ? onOpen?.() : undefined)}>
       <summary>
         <span className="fold-icon">
           <Icon name={icon} size={20} />
@@ -104,16 +127,20 @@ function Toggle({ on, label, detail, onClick }: { on: boolean; label: string; de
 
 type OpenBackup = { title: string; file: CopyFile; plan: RestorePlan; missing: number }
 
-export function Settings({ store, state, onOpen, toast, canPickFolder, platformName }: {
+export function Settings({ store, state, onOpen, toast, canPickFolder, platformName, showBackup }: {
   store: Store
   state: AppState
   onOpen: (id: string) => void
   toast: (toast: Toast) => void
   canPickFolder: boolean
   platformName: 'web' | 'android'
+  /** Apre subito la sezione Backup. */
+  showBackup?: boolean
 }) {
   const settings = state.settings
   const [trash, setTrash] = useState(false)
+  /** Le ricette da cancellare per sempre: quelle che c'erano quando si è chiesto. */
+  const [emptying, setEmptying] = useState<string[] | null>(null)
   const [editing, setEditing] = useState<{ id: string | null; name: string } | null>(null)
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null)
   const [coloring, setColoring] = useState<{ id: string; name: string } | null>(null)
@@ -130,6 +157,10 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
     } finally {
       setWorking(null)
     }
+  }
+  const failed = (reason: unknown) => {
+    // Un salvataggio non riuscito lo dice già l'app.
+    if (!(reason instanceof SaveError)) toast({ text: t('Non riuscito. Riprova.'), warn: true })
   }
   const categories = activeCategories(state.snapshot.categories)
   const trashed = state.snapshot.recipes.filter((item) => item.deletedAt).sort((a, b) => ((a.deletedAt ?? '') < (b.deletedAt ?? '') ? 1 : -1))
@@ -150,14 +181,14 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
       const result = await store.readBackup(await source())
       if (!result.ok) toast({ text: t(result.message) })
       else setBackup({ title, file: result.file, plan: store.previewRestore(result.file), missing: result.missing })
-    })
+    }).catch(failed)
 
   const restoreAll = (file: CopyFile) =>
     void wait(t('Ripristino in corso…'), async () => {
       await store.restoreBackup(file)
       setBackup(null)
       toast({ text: t('Fatto: le ricette sono come nel backup.') })
-    })
+    }).catch(failed)
 
   return (
     <div className="screen settings">
@@ -341,7 +372,7 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
       </Fold>
 
       <Fold icon="trash" title={t('Cestino')} value={String(trashed.length)}>
-        <p className="help">{t('Le ricette eliminate restano qui finché non le ripristini.')}</p>
+        <p className="help">{t('Le ricette restano qui 30 giorni, poi si cancellano per sempre. Prima puoi ripristinarle.')}</p>
         <div className="fold-actions one">
           <button type="button" className="btn ghost" onClick={() => setTrash(true)}>
             <Icon name="trash" size={18} />
@@ -350,8 +381,19 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
         </div>
       </Fold>
 
-      <Fold icon="archive" title={t('Backup')} onOpen={loadBackups} warn={Boolean(state.sync.problem)}>
+      <Fold icon="archive" title={t('Backup')} onOpen={loadBackups} startOpen={showBackup} value={state.sync.problem ? t('Da controllare') : undefined} warn={Boolean(state.sync.problem)}>
         <p className="help">{t('Una copia di tutte le ricette: per tornare indietro o passare a un altro telefono.')}</p>
+        {state.damaged && (
+          <>
+            <p className="status warn">{t('Qui ci sono dati rovinati messi da parte. Puoi salvarli in un file: chi sa farlo può provare a recuperare le ricette.')}</p>
+            <div className="fold-actions one">
+              <button type="button" className="btn ghost" onClick={() => void store.saveDamaged().catch(failed)}>
+                <Icon name="exportFile" size={18} />
+                {t('Salva i dati rovinati')}
+              </button>
+            </div>
+          </>
+        )}
         <span className="label">{t('Copia automatica')}</span>
         <p className="help">{t('Consigliata una cartella di questo telefono: su Google Drive i file possono comparire in ritardo.')}</p>
         {state.sync.folder ? (
@@ -411,9 +453,9 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
             onClick={() => {
               const day = dayOf(new Date())
               void wait(t('Preparo il backup…'), async () => {
-                const saved = await store.exportBackup(`riccy-backup-${day}.zip`)
-                if (saved) toast({ text: t('Backup salvato') })
-              }).catch(() => toast({ text: t('Backup non salvato. Riprova.') }))
+                const { saved, ...lost } = await store.exportBackup(`riccy-backup-${day}.zip`)
+                if (saved) toast(backupToast(lost))
+              }).catch(() => toast({ text: t('Backup non salvato. Riprova.'), warn: true }))
             }}
           >
             <Icon name="exportFile" size={18} />
@@ -445,7 +487,7 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
       <Fold icon="lock" title={t('Privacy')}>
         <ul className="privacy">
           <li>{t('Nessun account, nessun server nostro, nessuna statistica: Riccy non manda niente a noi.')}</li>
-          <li>{t('Le ricette stanno sul telefono. Se scegli una cartella per la copia automatica, ricette e foto vanno anche lì, non cifrate: se la cartella è su Google Drive, Google le può leggere.')}</li>
+          <li>{t('Le ricette stanno sul telefono. Se scegli una cartella per la copia automatica, ricette, foto e impostazioni vanno anche lì, non cifrate: se la cartella è su Google Drive, Google le può leggere.')}</li>
           <li>{t('Quando importi una ricetta da un sito, Riccy apre quella pagina come farebbe Chrome sul telefono: il sito vede il tuo indirizzo internet, come quando lo visiti.')}</li>
           <li>{t('Quando mandi una ricetta, la pagina con la foto va a chi scegli tu, per esempio su WhatsApp.')}</li>
           <li>{t('Il backup automatico di Android è spento: i tuoi dati non finiscono in copie che non controlli.')}</li>
@@ -499,22 +541,47 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
             <p className="sheet-text muted">{t('Il cestino è vuoto.')}</p>
           ) : (
             <ul className="cards compact">
-              {trashed.map((recipe) => (
+              {trashed.map((recipe) => {
+                const deadline = trashDeadline(recipe, state.trashSince)
+                return (
                 <li key={recipe.id} className="trash-row">
                   <button type="button" className="card" onClick={() => { setTrash(false); onOpen(recipe.id) }}>
-                    <Photo store={store} name={recipe.photo} className="thumb" version={state.photoVersion} title={recipe.title} color={categoryColor(categories.find((item) => item.id === recipe.categoryId))} />
+                    <Photo store={store} name={recipe.photo} className="thumb" size={THUMB} version={state.photoVersion} title={recipe.title} color={categoryColor(categories.find((item) => item.id === recipe.categoryId))} />
                     <span className="card-text">
                       <span className="card-title">{recipe.title || t('Ricetta senza titolo')}</span>
+                      {deadline && <span className="card-meta">{t('Si cancella dopo {day}', { day: dayName(deadline) })}</span>}
                     </span>
                   </button>
                   <button type="button" className="btn small" onClick={() => void store.restoreRecipe(recipe.id)}>
                     {t('Ripristina')}
                   </button>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
+          {trashed.length > 0 && (
+            <div className="sheet-actions">
+              <button type="button" className="btn ghost danger wide" onClick={() => { setTrash(false); setEmptying(trashed.map((recipe) => recipe.id)) }}>
+                <Icon name="trash" size={18} />
+                {t('Svuota il cestino')}
+              </button>
+            </div>
+          )}
         </Sheet>
+      )}
+
+      {emptying && (
+        <ConfirmDelete
+          title={t('Svuotare il cestino?')}
+          text={emptying.length === 1 ? t('1 ricetta e le sue versioni precedenti si cancellano da questo telefono. Non si può annullare.') : t('{n} ricette e le loro versioni precedenti si cancellano da questo telefono. Non si può annullare.', { n: emptying.length })}
+          action={t('Svuota il cestino')}
+          onClose={() => setEmptying(null)}
+          onConfirm={() => {
+            setEmptying(null)
+            void store.deleteForever(emptying).then(() => toast({ text: t('Cestino svuotato') }), failed)
+          }}
+        />
       )}
 
       {working && <Busy text={working} />}
@@ -546,7 +613,7 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
             <>
               <div className="restore-choice">
                 <strong>{t('Aggiungi quelle che mancano')}</strong>
-                <p className="help">{t('Aggiunge le ricette che qui non ci sono. Se il backup ha una versione più recente di una ricetta, aggiorna quella.')}</p>
+                <p className="help">{t('Aggiunge le ricette che qui non ci sono. Se il backup ha una versione più recente di una ricetta, aggiorna quella e tiene la tua tra le versioni precedenti.')}</p>
                 <button
                   type="button"
                   className="btn primary wide"
@@ -554,10 +621,11 @@ export function Settings({ store, state, onOpen, toast, canPickFolder, platformN
                     void wait(t('Ripristino in corso…'), async () => {
                       const result = await store.recoverBackup(backup.file)
                       setBackup(null)
-                      toast({
-                        text: result.added + result.updated === 0 ? t('Nel backup non c\'era niente da recuperare.') : t('Recuperate: {a} nuove, {u} aggiornate.', { a: result.added, u: result.updated }),
-                      })
-                    })
+                      const done = result.added + result.updated === 0 ? t('Nel backup non c\'era niente da recuperare.') : t('Recuperate: {a} nuove, {u} aggiornate.', { a: result.added, u: result.updated })
+                      const trash = result.inTrash ? ` ${t('Nel tuo cestino, da dove puoi ripristinarle: {n}.', { n: result.inTrash })}` : ''
+                      const gone = result.gone ? ` ${t('Eliminate per sempre, quindi non aggiunte: {n}.', { n: result.gone })}` : ''
+                      toast({ text: done + trash + gone, warn: result.inTrash + result.gone > 0 })
+                    }).catch(failed)
                   }
                 >
                   <Icon name="importFile" size={18} />

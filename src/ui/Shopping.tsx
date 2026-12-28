@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { shoppingGroups } from '../domain/shopping'
+import { shoppingGroups, splitShopping } from '../domain/shopping'
 import { t } from '../i18n'
 import type { AppState, Store } from '../state/store'
 import { Icon } from './icons'
@@ -16,7 +16,7 @@ export function Shopping({ store, state, onOpen, toast }: { store: Store; state:
   const open = state.snapshot.shopping.filter((item) => !item.checked && !item.deletedAt).length
 
   const add = () => {
-    const lines = text.split(/\r?\n|,/).map((line) => line.trim()).filter(Boolean)
+    const lines = splitShopping(text)
     if (lines.length === 0) return
     void store.addToShopping(lines, null)
     setText('')
@@ -57,13 +57,13 @@ export function Shopping({ store, state, onOpen, toast }: { store: Store; state:
           {groups.map((group) => (
             <section key={group.key} className="shop-group">
               <div className="shop-head">
-                {group.recipeId ? (
+                {group.recipeId && state.snapshot.recipes.some((recipe) => recipe.id === group.recipeId) ? (
                   <button type="button" className="shop-title link" onClick={() => onOpen(group.recipeId!)}>
                     {group.title || t('Ricetta senza titolo')}
                     <Icon name="forward" size={16} />
                   </button>
                 ) : (
-                  <span className="shop-title">{t('Altro')}</span>
+                  <span className="shop-title">{group.recipeId ? group.title || t('Ricetta senza titolo') : t('Altro')}</span>
                 )}
                 <button
                   type="button"

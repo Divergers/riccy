@@ -1,9 +1,9 @@
 /*
  * Il modello delle ricette.
  *
- * Ogni ricetta e ogni categoria è una voce con id stabile, `updatedAt` e `deletedAt`: è quello che
- * serve al registro di sincronizzazione (changelog.ts). Una voce non si cancella mai davvero:
- * `deletedAt` la manda nel cestino, e la cancellazione viaggia agli altri dispositivi come una modifica.
+ * Ogni ricetta e ogni categoria è una voce con id stabile, `updatedAt` e `deletedAt`. `deletedAt` manda la
+ * voce nel cestino: aggiungendo le ricette di un backup quelle tolte non tornano da sole. Dopo un po' si
+ * cancella davvero (vedi `trash.ts`) e di una ricetta resta solo l'id, in `purged`.
  *
  * Pensato già per un futuro archivio di famiglia: `archive` dice a quale archivio appartiene la
  * voce. Per ora esiste solo l'archivio personale, `me`.
@@ -71,6 +71,11 @@ export type Snapshot = {
   recipes: Recipe[]
   categories: Category[]
   shopping: ShoppingItem[]
+  /**
+   * Le ricette cancellate per sempre: id → quando. Di loro resta solo questo, perché «Aggiungi quelle che
+   * mancano» da un vecchio backup non le faccia ricomparire.
+   */
+  purged: Record<string, string>
 }
 
 /** Data di nascita delle categorie predefinite: perde contro qualunque modifica vera. */
@@ -99,28 +104,31 @@ export function defaultCategories(): Category[] {
 }
 
 export function emptySnapshot(): Snapshot {
-  return { recipes: [], categories: defaultCategories(), shopping: [] }
+  return { recipes: [], categories: defaultCategories(), shopping: [], purged: {} }
 }
 
 function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
 }
 
-function lines(value: unknown, maxItems: number, maxLength: number): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string').slice(0, maxItems).map((item) => item.slice(0, maxLength))
+/** Il testo di una ricetta: intero. Accorciarlo qui vorrebbe dire perderlo al primo riavvio. */
+export function wholeText(value: unknown): string {
+  return typeof value === 'string' ? value : ''
 }
 
-function minutes(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
-  return Math.min(Math.round(value), 60 * 24 * 14)
+export function wholeLines(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+export function cleanMinutes(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : null
 }
 
 function isoOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) ? value : fallback
 }
 
-/** Una ricetta letta da fuori (file, cartella, copia): campi mancanti o sbagliati diventano vuoti. */
+/** Una ricetta letta da fuori (file, cartella, copia): campi mancanti o sbagliati diventano vuoti, i testi restano interi. */
 export function cleanRecipe(value: unknown, now: string): Recipe | null {
   if (!value || typeof value !== 'object') return null
   const item = value as Record<string, unknown>
@@ -129,18 +137,18 @@ export function cleanRecipe(value: unknown, now: string): Recipe | null {
   return {
     id: item.id,
     archive: typeof item.archive === 'string' && item.archive ? item.archive.slice(0, 100) : PERSONAL,
-    title: text(item.title, 200),
-    description: text(item.description, 5000),
-    ingredients: lines(item.ingredients, 200, 500),
-    steps: lines(item.steps, 100, 5000),
-    prepMinutes: minutes(item.prepMinutes),
-    cookMinutes: minutes(item.cookMinutes),
-    servings: text(item.servings, 60),
+    title: wholeText(item.title),
+    description: wholeText(item.description),
+    ingredients: wholeLines(item.ingredients),
+    steps: wholeLines(item.steps),
+    prepMinutes: cleanMinutes(item.prepMinutes),
+    cookMinutes: cleanMinutes(item.cookMinutes),
+    servings: wholeText(item.servings),
     categoryId: typeof item.categoryId === 'string' && item.categoryId ? item.categoryId.slice(0, 100) : null,
-    tags: lines(item.tags, 30, 40),
+    tags: wholeLines(item.tags),
     favorite: item.favorite === true,
     photo,
-    sourceUrl: text(item.sourceUrl, 2000),
+    sourceUrl: wholeText(item.sourceUrl),
     createdAt: isoOr(item.createdAt, now),
     updatedAt: isoOr(item.updatedAt, now),
     deletedAt: typeof item.deletedAt === 'string' ? isoOr(item.deletedAt, now) : null,
@@ -170,14 +178,19 @@ export function cleanShoppingItem(value: unknown, now: string): ShoppingItem | n
   return {
     id: item.id,
     archive: typeof item.archive === 'string' && item.archive ? item.archive.slice(0, 100) : PERSONAL,
-    text: text(item.text, 500),
+    text: wholeText(item.text),
     recipeId: typeof item.recipeId === 'string' && item.recipeId ? item.recipeId.slice(0, 100) : null,
-    recipeTitle: text(item.recipeTitle, 200),
+    recipeTitle: wholeText(item.recipeTitle),
     checked: item.checked === true,
     order: typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : 0,
     updatedAt: isoOr(item.updatedAt, now),
     deletedAt: typeof item.deletedAt === 'string' ? isoOr(item.deletedAt, now) : null,
   }
+}
+
+/** Dati di Riccy leggibili? Un JSON valido ma senza ricette vuol dire dati rovinati, non un'app vuota. */
+export function isSnapshot(value: unknown): boolean {
+  return Boolean(value) && Array.isArray((value as Partial<Snapshot>).recipes)
 }
 
 export function normalizeSnapshot(value: unknown, now: string): Snapshot {
@@ -189,5 +202,10 @@ export function normalizeSnapshot(value: unknown, now: string): Snapshot {
   const shopping = Array.isArray(item.shopping)
     ? item.shopping.map((s) => cleanShoppingItem(s, now)).filter((s): s is ShoppingItem => s !== null)
     : []
-  return { recipes, categories, shopping }
+  const alive = new Set(recipes.map((recipe) => recipe.id))
+  const purged: Record<string, string> = {}
+  if (item.purged && typeof item.purged === 'object') {
+    for (const [id, at] of Object.entries(item.purged)) if (id.length <= 100 && !alive.has(id)) purged[id] = isoOr(at, now)
+  }
+  return { recipes, categories, shopping, purged }
 }

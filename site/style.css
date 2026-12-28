@@ -236,6 +236,11 @@ svg {
   outline-color: var(--action);
 }
 
+/* I link dentro i testi dell'apertura: bianchi come il testo (sull'ottanio --link non si legge), sottolineati. */
+.hero p a {
+  color: inherit;
+}
+
 /* Sui telefoni restano solo marchio e «Scarica»: le altre voci sono a un dito di scorrimento. */
 @media (max-width: 640px) {
   .top nav li:not(:last-child):not(.lang) {

@@ -90,9 +90,10 @@ function minutesText(value: number): string {
   return rest ? `${Math.floor(value / 60)} h ${rest} min` : `${Math.floor(value / 60)} h`
 }
 
-export function buildSharePage(file: ShareFile, options: { labels: PageLabels; downloadUrl: string; buttons?: { label: string; href: string }[] }): string {
+export function buildSharePage(file: ShareFile, options: { labels: PageLabels; downloadUrl: string; /** Il nome della categoria da mostrare, nella lingua di chi manda. */ category?: string; buttons?: { label: string; href: string }[] }): string {
   const { recipe } = file
   const { labels } = options
+  const category = options.category || recipe.category
   const facts: string[] = []
   if (recipe.servings) facts.push(`<span><b>${escape(recipe.servings)}</b><small>${escape(labels.servings)}</small></span>`)
   if (recipe.prepMinutes) facts.push(`<span><b>${minutesText(recipe.prepMinutes)}</b><small>${escape(labels.prep)}</small></span>`)
@@ -133,7 +134,7 @@ h2{margin:26px 0 8px;font:600 1.3rem Georgia,serif;color:var(--brand)}
 ul,ol{margin:0;padding-left:1.3em}
 li{padding:6px 0;border-bottom:1px solid var(--line)}
 li.group{list-style:none;margin-left:-1.3em;border:0;padding-top:14px;font-weight:700}
-ol li{padding:9px 0}
+ol li{padding:9px 0;white-space:pre-line}
 .source{margin-top:20px;color:var(--muted)}
 .source a{color:var(--brand)}
 footer{margin-top:28px;color:var(--muted);font-size:.85rem;text-align:center}
@@ -141,9 +142,9 @@ footer{margin-top:28px;color:var(--muted);font-size:.85rem;text-align:center}
 </head>
 <body>
 <main>
-${file.photo ? `<img class="cover" alt="" src="data:image/jpeg;base64,${file.photo}">` : ''}
+${file.photo ? `<img class="cover" alt="" src="data:image/jpeg;base64,${escape(file.photo)}">` : ''}
 <div class="body">
-${recipe.category ? `<p class="eyebrow">${escape(recipe.category)}</p>` : ''}
+${category ? `<p class="eyebrow">${escape(category)}</p>` : ''}
 <h1>${escape(recipe.title || 'Ricetta')}</h1>
 ${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}
 ${recipe.description ? `<p>${escape(recipe.description)}</p>` : ''}

@@ -24,7 +24,7 @@ export function deviceLanguage(): Lang {
     if (code === 'it') return 'it'
     if (code === 'en') return 'en'
   }
-  return 'it'
+  return 'en'
 }
 
 /**
@@ -51,8 +51,20 @@ const DEFAULT_NAMES: Record<string, string> = {
   'cat-altro': 'Altro',
 }
 
+/** «il 21 gennaio», «l'8 gennaio», «21 January», senza andare a capo in mezzo. */
+export function dayName(date: Date): string {
+  const day = date.toLocaleDateString(current === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0')
+  if (current === 'en') return day
+  return [8, 11].includes(date.getDate()) ? `l'${day}` : `il\u00a0${day}`
+}
+
 export function categoryName(category: { id: string; name: string }): string {
   return DEFAULT_NAMES[category.id] === category.name ? t(category.name) : category.name
+}
+
+/** Una categoria ricevuta viaggia con il nome italiano, se è una di quelle di partenza: si mostra tradotta. */
+export function sharedCategoryName(name: string): string {
+  return Object.values(DEFAULT_NAMES).includes(name) ? t(name) : name
 }
 
 const EN: Record<string, string> = {
@@ -93,6 +105,7 @@ const EN: Record<string, string> = {
 
   // Scheda ricetta
   Ingredienti: 'Ingredients',
+  '200 g farina\n3 uova\nPer la crema:\n500 ml latte': '200 g flour\n3 eggs\nFor the cream:\n500 ml milk',
   Preparazione: 'Method',
   'Preparazione|tempo': 'Prep',
   Porzioni: 'Servings',
@@ -199,6 +212,7 @@ const EN: Record<string, string> = {
   'Aggiungi alla spesa': 'Add to shopping list',
   'Togli quello che hai già in casa.': 'Untick what you already have at home.',
   'già in lista': 'already on the list',
+  "anche in un'altra ricetta": 'also in another recipe',
   '1 voce nella spesa': '1 item on the shopping list',
   '{n} voci nella spesa': '{n} items on the shopping list',
   'Aggiungi 1 voce': 'Add 1 item',
@@ -238,7 +252,19 @@ const EN: Record<string, string> = {
   'Molto piccolo': 'Extra small',
   Piccolo: 'Small',
   'Torta di mele della nonna: 200 g di farina, 3 uova e 3 mele.': "Grandma's apple pie: 200 g flour, 3 eggs and 3 apples.",
-  'Le ricette eliminate restano qui finché non le ripristini.': 'Deleted recipes stay here until you restore them.',
+  'Le ricette restano qui 30 giorni, poi si cancellano per sempre. Prima puoi ripristinarle.': 'Recipes stay here for 30 days, then they are deleted forever. Until then you can restore them.',
+  'Si cancella dopo {day}': 'Deleted after {day}',
+  'Questa ricetta è nel cestino. Si cancella dopo {day}.': 'This recipe is in the bin. It will be deleted after {day}.',
+  'Elimina per sempre': 'Delete forever',
+  'Eliminare per sempre?': 'Delete forever?',
+  '«{name}» e le sue versioni precedenti si cancellano da questo telefono. Non si può annullare.': '“{name}” and its previous versions will be deleted from this phone. This can\'t be undone.',
+  'Ricetta eliminata': 'Recipe deleted',
+  'Svuota il cestino': 'Empty the bin',
+  'Svuotare il cestino?': 'Empty the bin?',
+  '1 ricetta e le sue versioni precedenti si cancellano da questo telefono. Non si può annullare.': '1 recipe and its previous versions will be deleted from this phone. This can\'t be undone.',
+  '{n} ricette e le loro versioni precedenti si cancellano da questo telefono. Non si può annullare.': '{n} recipes and their previous versions will be deleted from this phone. This can\'t be undone.',
+  'Cestino svuotato': 'Bin emptied',
+  'Eliminate per sempre, quindi non aggiunte: {n}.': 'Deleted forever, so not added: {n}.',
   'Una copia di tutte le ricette: per tornare indietro o passare a un altro telefono.': 'A copy of all your recipes: to go back in time or move to another phone.',
   Esporta: 'Export',
   Togli: 'Remove',
@@ -246,6 +272,40 @@ const EN: Record<string, string> = {
   'Ricerca dei backup…': 'Looking for backups…',
   Apri: 'Open',
   'Backup salvato': 'Backup saved',
+  'Backup salvato, ma senza la foto di {names}: non si legge più.': 'Backup saved, but without the photo of {names}: it can no longer be read.',
+  'Nel tuo cestino, da dove puoi ripristinarle: {n}.': 'In your bin, where you can restore them: {n}.',
+  'Backup salvato, ma senza la foto di una versione precedente di {names}: non si legge più.': 'Backup saved, but without the photo of a previous version of {names}: it can no longer be read.',
+  'Da controllare': 'Needs attention',
+  'La copia automatica va controllata': 'The automatic copy needs attention',
+  'Le ricette sono copiate, ma senza la foto di {names}: non si legge più. Puoi sceglierla di nuovo.': 'The recipes are copied, but without the photo of {names}: it can no longer be read. You can choose it again.',
+  'Le ricette sono copiate, qualche foto ancora no. Riccy ci riprova da solo.': 'The recipes are copied, some photos not yet. Riccy will try again by itself.',
+  'Non riuscito. Riprova.': "That didn't work. Try again.",
+
+  // Quando qualcosa va storto
+  "Non salvato: il telefono non ha più spazio o l'archivio non risponde. Libera un po' di spazio e riprova.": "Not saved: the phone is out of space or its storage isn't responding. Free up some space and try again.",
+  'Riccy non riesce ad aprire le ricette': "Riccy can't open your recipes",
+  'Le ricette non sono state toccate. Riprova; se non basta, chiudi Riccy, riavvia il telefono e riaprilo.': "Your recipes haven't been touched. Try again; if that isn't enough, close Riccy, restart the phone and open it again.",
+  Riprova: 'Try again',
+  Annulla: 'Cancel',
+  'Annulla|azione': 'Undo',
+  'Niente da importare': 'Nothing to import',
+  "Nel testo condiviso non c'è un link. Riccy importa una ricetta dal link della sua pagina.": "There's no link in the shared text. Riccy imports a recipe from the link to its page.",
+  'Le ricette salvate non si leggono': "Your saved recipes can't be read",
+  'I dati di Riccy su questo telefono sono rovinati. Non sono stati cancellati: sono da parte, in Opzioni → Backup. Per riavere le ricette, apri un backup.': "Riccy's data on this phone is damaged. It hasn't been deleted: it's set aside in Options → Backup. To get your recipes back, open a backup.",
+  'Vai ai backup': 'Go to backups',
+  'Qui ci sono dati rovinati messi da parte. Puoi salvarli in un file: chi sa farlo può provare a recuperare le ricette.': 'There is damaged data set aside here. You can save it to a file: someone with the skills may be able to recover the recipes.',
+  'Salva i dati rovinati': 'Save the damaged data',
+
+  // Bozza e ricette in arrivo
+  'È arrivata una ricetta': 'A recipe has arrived',
+  'Stai ancora scrivendo. Se continui, quella arrivata si apre appena finisci. Se la apri ora, quello che hai scritto resta come bozza.': "You're still writing. If you go on, the new one opens as soon as you finish. If you open it now, what you wrote is kept as a draft.",
+  'Apri quella arrivata': 'Open the new one',
+  'Hai una ricetta non finita': 'You have an unfinished recipe',
+  '«{name}» non è stata salvata.': '“{name}” was not saved.',
+  'È senza titolo e non è stata salvata.': 'It has no title and was not saved.',
+  "Prima di aprirne un'altra, scegli cosa farne.": 'Before opening another one, choose what to do with it.',
+  'Se continui, quella importata si apre appena finisci.': 'If you go on, the imported one opens as soon as you finish.',
+  'Butta la bozza': 'Discard the draft',
   'Backup di {day}': 'Backup of {day}',
   '{n} ricette in questo backup.': '{n} recipes in this backup.',
   'Torna a questo backup': 'Go back to this backup',
@@ -295,7 +355,7 @@ const EN: Record<string, string> = {
   // Impostazioni
   Scollega: 'Disconnect',
   'Aggiungi quelle che mancano': 'Add what’s missing',
-  'Aggiunge le ricette che qui non ci sono. Se il backup ha una versione più recente di una ricetta, aggiorna quella.': 'Adds the recipes that aren’t here. If the backup has a newer version of a recipe, it updates that one.',
+  'Aggiunge le ricette che qui non ci sono. Se il backup ha una versione più recente di una ricetta, aggiorna quella e tiene la tua tra le versioni precedenti.': 'Adds the recipes that aren’t here. If the backup has a newer version of a recipe, it updates that one and keeps yours among the previous versions.',
   'Sostituisci con il backup': 'Replace with the backup',
   'Le tue ricette diventano quelle del backup.': 'Your recipes become the ones in the backup.',
   'Vanno nel cestino: {n}.': 'Moved to the trash: {n}.',
@@ -311,7 +371,7 @@ const EN: Record<string, string> = {
   'Le ricette sono solo su questo telefono.': 'Your recipes are only on this phone.',
   'Scegli dove salvare': 'Choose where to save',
   'Per passare a un altro telefono': 'To move to another phone',
-  'Le ricette stanno sul telefono. Se scegli una cartella per la copia automatica, ricette e foto vanno anche lì, non cifrate: se la cartella è su Google Drive, Google le può leggere.': 'Recipes live on the phone. If you choose a folder for the automatic copy, recipes and photos also go there, unencrypted: if the folder is on Google Drive, Google can read them.',
+  'Le ricette stanno sul telefono. Se scegli una cartella per la copia automatica, ricette, foto e impostazioni vanno anche lì, non cifrate: se la cartella è su Google Drive, Google le può leggere.': 'Recipes live on the phone. If you choose a folder for the automatic copy, recipes, photos and settings also go there, unencrypted: if the folder is on Google Drive, Google can read them.',
   'Qui restano le ultime versioni di questa ricetta, solo su questo dispositivo.': 'The latest versions of this recipe are kept here, only on this device.',
   'Cambia': 'Change',
   'Apro il backup…': 'Opening the backup…',

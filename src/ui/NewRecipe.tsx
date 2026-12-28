@@ -47,6 +47,14 @@ export function NewRecipe({ store, platform, startUrl, onClose, onWrite, onImpor
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const started = useRef(false)
+  // Se intanto il pannello si è chiuso (è arrivata un'altra ricetta), il risultato non serve più.
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
 
   const run = async (text: string) => {
     const url = firstUrl(text.trim()) ?? (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text.trim()) ? `https://${text.trim()}` : null)
@@ -57,7 +65,8 @@ export function NewRecipe({ store, platform, startUrl, onClose, onWrite, onImpor
     setBusy(true)
     setError('')
     try {
-      onImported(await importFromWeb(store, platform, url))
+      const imported = await importFromWeb(store, platform, url)
+      if (open.current) onImported(imported)
     } catch {
       setError(t('Pagina non raggiungibile. Controlla il link e la connessione.'))
     } finally {

@@ -24,7 +24,7 @@ senza account e senza pubblicità.
   sette giorni può ricordarti di esportare.
 - **Condividi su WhatsApp**: la ricetta parte come pagina web. Chi non ha Riccy la legge nel browser,
   chi ce l'ha la salva con un tocco.
-- **Niente va perso**: cestino e versioni precedenti di ogni ricetta.
+- **Puoi tornare indietro**: cestino per 30 giorni e versioni precedenti di ogni ricetta.
 - **Leggibile per tutti**: cinque grandezze del testo, il carattere Atkinson Hyperlegible, temi Chiaro,
   Scuro, Ottanio, Ottanio scuro e Alto contrasto. In italiano e in inglese.
 
@@ -37,11 +37,11 @@ pubblicità, nessun tracciamento. Riccy usa internet solo quando importi una ric
 ## Scaricare
 
 - **GitHub**: l'APK firmato è nelle [Release](https://github.com/Divergers/riccy/releases/latest).
-- **Obtainium**: [aggiungi Riccy](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy) per ricevere gli aggiornamenti direttamente dalle release di GitHub.
+- **Obtainium**: [aggiungi Riccy](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Divergers/riccy) e ti avvisa quando esce una versione nuova. Obtainium richiede Android 8 o più recente: con Android 7 scarica l'APK da GitHub.
 
 Android 7 o più recente. L'impronta SHA-256 del certificato di firma è
 `c0b4fa108df7d8b7b0a88124802791c0a29809b8d60295e937815c375860d2fa`
-(si controlla con `apksigner verify --print-certs riccy-0.1.1.apk`).
+(si controlla con `apksigner verify --print-certs riccy-0.1.2.apk`).
 
 ## Problemi e idee
 
